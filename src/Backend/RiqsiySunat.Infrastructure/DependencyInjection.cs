@@ -8,7 +8,9 @@ using RiqsiySunat.Infrastructure.BackgroundServices;
 using RiqsiySunat.Infrastructure.Persistence;
 using RiqsiySunat.Infrastructure.Security;
 using RiqsiySunat.Infrastructure.Services;
+using RiqsiySunat.Infrastructure.Storage;
 using RiqsiySunat.Infrastructure.Sunat;
+using RiqsiySunat.Infrastructure.Sunat.Internal;
 using RiqsiySunat.Infrastructure.Sunat.Official;
 using RiqsiySunat.Infrastructure.Tenant;
 using StackExchange.Redis;
@@ -38,7 +40,10 @@ public static class DependencyInjection
         services.AddSingleton<ISecretVault, AesGcmSecretVault>();
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<ITenantFeatureGuard, TenantFeatureGuard>();
+        services.AddScoped<ICreditLedgerService, CreditLedgerService>();
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<IExcelReportService, ExcelReportService>();
+        services.AddSingleton<IUblXmlToPdfConverter, UblXmlToPdfConverter>();
         services.AddHostedService<RefreshTokenCleanupService>();
 
         // Cliente HTTP para APIs oficiales SUNAT (OAuth2, SIRE, Validación CPE)
@@ -48,7 +53,7 @@ public static class DependencyInjection
             client.DefaultRequestHeaders.Add("User-Agent", "RiqsiySunat-SaaS/1.0");
         });
 
-        // Motor SUNAT: Pool Playwright + Token Broker Redis + Publicador de Progreso + APIs Oficiales
+        // Motor SUNAT: Pool Playwright + Token Broker Redis + Publicador de Progreso + APIs Oficiales + API Interna CPE
         services.AddSingleton<PlaywrightBrowserPool>();
         services.AddSingleton<ISunatAutomationEngine, PlaywrightSunatEngine>();
         services.AddSingleton<ISunatTokenBroker, RedisTokenBroker>();
@@ -56,6 +61,7 @@ public static class DependencyInjection
         services.AddSingleton<ISunatOAuthClient, SunatOAuthClient>();
         services.AddSingleton<ISireApiClient, SireApiClient>();
         services.AddSingleton<IValidacionCpeApiClient, ValidacionCpeApiClient>();
+        services.AddSingleton<IApiCpeDownloader, ApiCpeDownloader>();
 
         var redisConn = configuration["Redis:ConnectionString"]
             ?? throw new InvalidOperationException("Redis:ConnectionString is not configured.");

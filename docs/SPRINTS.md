@@ -11,8 +11,8 @@ Este documento registra el estado real del proyecto **`riqsiy-sunat`**, lo ya co
 | **Sprint 1** | Fundación SaaS Multi-Tenant (.NET 10 + PostgreSQL 16 + Next.js 15 Apple HIG + Bóveda AES-256-GCM + CRUD Empresas) | ✅ **COMPLETADO** | `dotnet build` 0 err, `4/4` tests, migración `InitialCreate` (11 tablas), `next build` PASS, E2E PASS |
 | **Sprint 2** | Token Broker cifrado en Redis + Lock Lua por RUC + Playwright Pool + Validación SOL + Auto-Credenciales API + SignalR | ✅ **COMPLETADO** | `dotnet build` 0 err, `5/5` tests (Redis real), `next build` PASS, E2E real contra SUNAT SOL PASS (`MINUTES_LEFT=59`) |
 | **Sprint 3** | **SIRE** (API Oficial RCE/RVIE + Listas Guardadas + Excel) + **Validación Masiva CPE** (API Oficial) | ✅ **COMPLETADO** | `dotnet build` 0 err, `15/15` tests, migración `AddSireAndValidacion` (+4 tablas), `tsc`/`eslint`/`next build` PASS |
-| **Sprint 4** | **Descarga Masiva XML / CDR / PDF** (`api-cpe` + Polly + Storage + ZIP) + **Conversor XML → PDF (QuestPDF)** + Créditos | ⏳ **SIGUIENTE** | Prototipo probado en `c:\Users\CCQ\other\tmp\ScrapingSunat` |
-| **Sprint 5** | **Buzón Electrónico SOL** (lectura unificada + adjuntos) + **Tareas Programadas** (Hangfire Cron + Email/WhatsApp) | 📋 **PLANIFICADO** | Pendiente |
+| **Sprint 4** | **Descarga Masiva XML / CDR / PDF** (`api-cpe` + Polly + Storage + ZIP) + **Conversor XML → PDF (QuestPDF)** + Créditos | ✅ **COMPLETADO** | `dotnet build` 0 err, `22/22` tests, migración `AddCpeArchivosAndJobs`, `tsc`/`eslint`/`next build` PASS |
+| **Sprint 5** | **Buzón Electrónico SOL** (lectura unificada + adjuntos) + **Tareas Programadas** (Hangfire Cron + Email/WhatsApp) | ⏳ **SIGUIENTE** | Pendiente |
 | **Sprint 6** | **SPOT SUNAT** (Detracciones, Percepciones, Retenciones con particionamiento de fechas) + Proxies ISP + Auditoría Final | 📋 **PLANIFICADO** | Pendiente |
 
 ### Alcance Estricto (In-Scope vs Out-of-Scope)

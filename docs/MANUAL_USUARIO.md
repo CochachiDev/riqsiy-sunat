@@ -1,13 +1,14 @@
-# Manual de Usuario — RIQSIY SUNAT (Sprints 1 al 3)
+# Manual de Usuario — RIQSIY SUNAT (Sprints 1 al 4)
 
 Bienvenido al manual operativo de **RIQSIY SUNAT**, plataforma de gestión tributaria multi-empresa para estudios contables y empresas en Perú.
 
-Este manual cubre paso a paso todos los módulos habilitados hasta el **Sprint 3**:
+Este manual cubre paso a paso todos los módulos habilitados hasta el **Sprint 4**:
 1. Inicio de sesión, registro del estudio contable y barra superior.
 2. **Resumen operativo** (`/dashboard`).
 3. **Gestión de Empresas** (`/dashboard/empresas`): registro, validación de Clave SOL y obtención automática de credenciales SIRE y CPE.
 4. **Libros SIRE** (`/dashboard/sire`): consultas RCE (Compras) y RVIE (Ventas), filtros, **Guardar data (Listas)** y exportación a Excel.
-5. **Validación de Comprobantes (CPE)** (`/dashboard/comprobantes`): validación individual, desde SIRE/listas y carga masiva desde Excel.
+5. **Comprobantes (CPE)** (`/dashboard/comprobantes`): validación masiva y **descarga masiva de XML, CDR y PDF** en paquete ZIP con caché local y control de créditos.
+6. **Conversor XML a PDF** (`/dashboard/xml-pdf`): generación instantánea y personalizada de PDFs sin consumir créditos.
 
 ---
 
@@ -140,7 +141,46 @@ flowchart LR
 
 ---
 
-## 7. Preguntas Frecuentes (FAQ)
+## 7. Descarga Masiva XML / CDR / PDF (`/dashboard/comprobantes` → pestaña *Descarga XML / CDR / PDF*)
+
+Permite descargar directamente desde SUNAT los archivos oficiales **XML**, **CDR** y **PDF** en un paquete `.zip` organizado en carpetas (`XML/`, `CDR/`, `PDF/`).
+
+```mermaid
+flowchart LR
+    O["Origen: Propuesta SIRE,<br/>Lista guardada o Individual"] --> CACHE{"¿Ya está en<br/>caché local?"}
+    CACHE -->|"Sí"| ZERO["Recupera al instante<br/>(0 créditos)"]
+    CACHE -->|"No"| SUNAT["Descarga XML/CDR/PDF desde SUNAT<br/>(1 crédito por comprobante nuevo)"]
+    ZERO --> ZIP["Paquete .ZIP consolidado +<br/>Vista previa PDF e Ítems UBL"]
+    SUNAT --> ZIP
+```
+
+### 7.1 Pasos para descargar
+1. Entra a **Comprobantes** y cambia a la pestaña superior **Descarga XML / CDR / PDF**.
+2. Elige el origen: **Desde Propuesta SIRE**, **Desde Lista guardada** (creada con *Guardar data*) o **Comprobante individual**.
+3. Activa los interruptores de los formatos que deseas incluir (**XML**, **CDR**, **PDF**) y haz clic en **Iniciar descarga masiva**.
+4. Al terminar el progreso en vivo:
+   - Haz clic en **Descargar paquete ZIP** para bajar todos los archivos juntos.
+   - En cada fila puedes hacer clic en **Ítems** (para ver el detalle de productos/servicios del XML), **PDF** (vista previa integrada), **XML** o **CDR**.
+
+### 7.2 Cómo funcionan los Créditos y la Caché Local
+- Cada comprobante nuevo descargado desde SUNAT consume **1 crédito** (registrado en **Resumen operativo → Últimos movimientos de créditos**).
+- Si vuelves a solicitar un comprobante que ya fue descargado antes para esa empresa, se entrega desde **caché local con costo de 0 créditos**.
+- Si SUNAT no dispone de PDF para un comprobante pero sí del XML, el sistema genera automáticamente su representación impresa PDF localmente.
+
+---
+
+## 8. Conversor XML a PDF (`/dashboard/xml-pdf`)
+
+Convierte cualquier comprobante **XML UBL 2.1** (Factura, Boleta, Nota de Crédito o Nota de Débito) en una representación impresa PDF profesional, **al instante y sin consumir créditos**.
+
+1. Arrastra tu archivo `.xml` al recuadro de carga (o haz clic para seleccionarlo).
+2. Automáticamente verás el resumen del emisor, cliente, ítems e importes extraídos del XML.
+3. Personaliza opcionalmente el **color de marca**, **logotipo (PNG/JPG)**, **nombre comercial** y **pie de página**.
+4. Usa **Vista previa** para revisarlo en pantalla o **Descargar PDF** para guardarlo de inmediato.
+
+---
+
+## 9. Preguntas Frecuentes (FAQ)
 
 - **¿Por qué una empresa muestra "SIRE Pendiente" o "CPE Pendiente"?**
   Porque aún no tiene registradas sus credenciales de API SUNAT. Si el usuario SOL es **Primario** y ya creaste los aplicativos en el portal SUNAT, usa el botón **Obtener SIRE/CPE** en **Empresas**. Si usas usuario **Secundario**, haz clic en el ícono de **Editar (lápiz)** en **Empresas** e ingrésalas manualmente.

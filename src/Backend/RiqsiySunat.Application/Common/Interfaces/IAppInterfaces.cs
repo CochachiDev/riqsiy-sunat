@@ -19,6 +19,8 @@ public interface IAppDbContext
     DbSet<SireComprobante> SireComprobantes { get; }
     DbSet<ListaComprobantes> ListasComprobantes { get; }
     DbSet<ValidacionLote> ValidacionLotes { get; }
+    DbSet<ProcesoJob> ProcesoJobs { get; }
+    DbSet<CpeArchivo> CpeArchivos { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

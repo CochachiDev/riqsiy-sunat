@@ -240,3 +240,86 @@ export interface ValidarCpeResponse {
   job: SunatJobEnqueuedResponse;
   lote: ValidacionLote;
 }
+
+export interface DescargaCpeItemStatus {
+  cpeKey: string;
+  rucEmisor: string;
+  razonSocialEmisor: string | null;
+  tipoCpe: string;
+  serie: string;
+  numero: string;
+  rol: string;
+  exito: boolean;
+  desdeCache: boolean;
+  tieneXml: boolean;
+  tieneCdr: boolean;
+  tienePdf: boolean;
+  mensajeError: string | null;
+  cpeArchivoId: string | null;
+}
+
+export interface ProcesoJob {
+  id: string;
+  empresaId: string;
+  rucEmpresa: string;
+  razonSocialEmpresa: string;
+  tipoJob: string;
+  nombre: string;
+  origen: string;
+  origenId: string | null;
+  estado: "Pendiente" | "Procesando" | "Completado" | "Fallido" | string;
+  totalItems: number;
+  procesados: number;
+  exitosos: number;
+  fallidos: number;
+  desdeCache: number;
+  tieneZipDisponible: boolean;
+  creditosConsumidos: number;
+  mensajeError: string | null;
+  completadoUtc: string | null;
+  createdAt: string;
+}
+
+export interface ProcesoJobDetail {
+  job: ProcesoJob;
+  items: DescargaCpeItemStatus[];
+}
+
+export interface SolicitarDescargaResponse {
+  enqueued: SunatJobEnqueuedResponse;
+  job: ProcesoJob;
+}
+
+export interface UblLineItem {
+  codigo: string | null;
+  unidad: string;
+  cantidad: number;
+  descripcion: string;
+  valorUnitario: number;
+  precioUnitario: number;
+  totalLinea: number;
+}
+
+export interface UblParsedDocument {
+  tipoCodigo: string;
+  tipoNombre: string;
+  serieNumero: string;
+  fechaEmision: string;
+  horaEmision: string | null;
+  moneda: string;
+  emisorRuc: string;
+  emisorRazonSocial: string;
+  emisorNombreComercial: string | null;
+  emisorDireccion: string | null;
+  receptorDoc: string;
+  receptorRazonSocial: string;
+  formaPago: string | null;
+  opGravadas: number;
+  opExoneradas: number;
+  opInafectas: number;
+  igv: number;
+  importeTotal: number;
+  leyendaMonto: string | null;
+  digestValue: string | null;
+  items: UblLineItem[];
+}

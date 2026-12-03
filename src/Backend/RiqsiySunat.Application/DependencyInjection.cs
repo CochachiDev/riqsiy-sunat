@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using RiqsiySunat.Application.Auth;
 using RiqsiySunat.Application.Comprobantes;
+using RiqsiySunat.Application.Descargas;
 using RiqsiySunat.Application.Empresas;
 using RiqsiySunat.Application.Sire;
 using RiqsiySunat.Application.Sunat;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<ISunatOnboardingService, SunatOnboardingService>();
         services.AddScoped<ISireService, SireService>();
         services.AddScoped<IValidacionCpeService, ValidacionCpeService>();
+        services.AddScoped<IDescargaCpeService, DescargaCpeService>();
         return services;
     }
 }

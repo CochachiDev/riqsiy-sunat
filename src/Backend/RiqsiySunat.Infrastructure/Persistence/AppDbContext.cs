@@ -29,6 +29,8 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<SireComprobante> SireComprobantes => Set<SireComprobante>();
     public DbSet<ListaComprobantes> ListasComprobantes => Set<ListaComprobantes>();
     public DbSet<ValidacionLote> ValidacionLotes => Set<ValidacionLote>();
+    public DbSet<ProcesoJob> ProcesoJobs => Set<ProcesoJob>();
+    public DbSet<CpeArchivo> CpeArchivos => Set<CpeArchivo>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -191,6 +193,38 @@ public class AppDbContext : DbContext, IAppDbContext
             b.Property(v => v.ResultadosJson).HasColumnType("jsonb").IsRequired();
             b.HasIndex(v => new { v.TenantId, v.EmpresaId, v.CreatedAt });
             b.HasOne(v => v.Empresa).WithMany().HasForeignKey(v => v.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+            b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<ProcesoJob>(b =>
+        {
+            b.HasKey(j => j.Id);
+            b.Property(j => j.TipoJob).HasMaxLength(50).IsRequired();
+            b.Property(j => j.Nombre).HasMaxLength(150).IsRequired();
+            b.Property(j => j.Origen).HasMaxLength(40).IsRequired();
+            b.Property(j => j.ResultadoStorageKey).HasMaxLength(300);
+            b.Property(j => j.MensajeError).HasMaxLength(500);
+            b.Property(j => j.DetalleJson).HasColumnType("jsonb").IsRequired();
+            b.HasIndex(j => new { j.TenantId, j.EmpresaId, j.CreatedAt });
+            b.HasOne(j => j.Empresa).WithMany().HasForeignKey(j => j.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+            b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<CpeArchivo>(b =>
+        {
+            b.HasKey(a => a.Id);
+            b.Property(a => a.CpeKey).HasMaxLength(80).IsRequired();
+            b.Property(a => a.RucEmisor).HasMaxLength(20).IsRequired();
+            b.Property(a => a.TipoCpe).HasMaxLength(4).IsRequired();
+            b.Property(a => a.Serie).HasMaxLength(15).IsRequired();
+            b.Property(a => a.Numero).HasMaxLength(20).IsRequired();
+            b.Property(a => a.Rol).HasMaxLength(2).IsRequired();
+            b.Property(a => a.XmlStorageKey).HasMaxLength(300);
+            b.Property(a => a.CdrStorageKey).HasMaxLength(300);
+            b.Property(a => a.PdfStorageKey).HasMaxLength(300);
+            b.Property(a => a.MetadataJson).HasColumnType("jsonb").IsRequired();
+            b.HasIndex(a => new { a.TenantId, a.EmpresaId, a.CpeKey }).IsUnique();
+            b.HasOne(a => a.Empresa).WithMany().HasForeignKey(a => a.EmpresaId).OnDelete(DeleteBehavior.Cascade);
             b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
         });
     }

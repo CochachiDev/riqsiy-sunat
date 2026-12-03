@@ -43,6 +43,7 @@ public class PlaywrightSunatEngine : ISunatAutomationEngine
         {
             var page = await context.NewPageAsync();
             string? capturedToken = null;
+            string? capturedUrl = null;
             var tokenTcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             void OnRequest(object? _, IRequest request)
@@ -54,14 +55,27 @@ public class PlaywrightSunatEngine : ISunatAutomationEngine
                         auth.StartsWith("Bearer eyJ", StringComparison.OrdinalIgnoreCase))
                     {
                         var jwt = auth[7..].Trim();
-                        capturedToken = jwt;
-                        tokenTcs.TrySetResult(jwt);
+                        var url = request.Url ?? string.Empty;
+                        var isCpeHost = url.Contains("api-cpe.sunat.gob.pe", StringComparison.OrdinalIgnoreCase)
+                            || url.Contains("e-factura.sunat.gob.pe", StringComparison.OrdinalIgnoreCase);
+
+                        // Preferir siempre el token de api-cpe/e-factura; guardar otros solo como respaldo
+                        if (isCpeHost)
+                        {
+                            capturedToken = jwt;
+                            capturedUrl = url;
+                            tokenTcs.TrySetResult(jwt);
+                        }
+                        else if (capturedToken is null)
+                        {
+                            capturedToken = jwt;
+                            capturedUrl = url;
+                        }
                     }
                 }
                 catch { /* ignore header inspection error */ }
             }
 
-            page.Request += OnRequest;
             try
             {
                 var tipoUsuario = await LoginToMenuInternetAsync(page, ruc, usuarioSol, claveSol, onProgress, ct);
@@ -69,10 +83,12 @@ public class PlaywrightSunatEngine : ISunatAutomationEngine
                 if (onProgress is not null)
                     await onProgress(65, "Abriendo módulo de comprobantes para generar sesión interna...");
 
+                // Suscribir listener DESPUÉS del login para capturar específicamente el JWT de api-cpe.sunat.gob.pe
+                page.Request += OnRequest;
                 await OpenConsultaCpeModuleAsync(page);
 
                 var completed = await Task.WhenAny(tokenTcs.Task, Task.Delay(25000, ct));
-                if (completed != tokenTcs.Task || string.IsNullOrWhiteSpace(capturedToken))
+                if (completed != tokenTcs.Task && string.IsNullOrWhiteSpace(capturedToken))
                 {
                     capturedToken = await TryExtractTokenFromFramesStorageAsync(page);
                 }
@@ -82,12 +98,22 @@ public class PlaywrightSunatEngine : ISunatAutomationEngine
                     throw new InvalidOperationException("Se inició sesión en SUNAT SOL, pero no se pudo obtener el token interno de comprobantes. Verifica los permisos de tu usuario SOL.");
                 }
 
+                // Esperar a que e-factura/api-cpe terminen de devolver sus cookies F5 WAF (TS01...) antes de cerrar el contexto
+                await page.WaitForTimeoutAsync(3500);
+
                 if (onProgress is not null)
                     await onProgress(90, "Guardando sesión cifrada en memoria segura...");
 
                 var rawCookies = await context.CookiesAsync();
                 var cookies = rawCookies.Select(c => new SunatCookieData(
                     c.Name, c.Value, c.Domain, c.Path, c.Expires, c.HttpOnly, c.Secure, c.SameSite.ToString())).ToList();
+
+                _logger.LogInformation(
+                    "Sesión api-cpe capturada para RUC={Ruc} desde {Url} ({CookieCount} cookies, e-factura TS={HasTs}).",
+                    ruc,
+                    capturedUrl ?? "storage",
+                    cookies.Count,
+                    cookies.Any(c => c.Domain.Contains("e-factura", StringComparison.OrdinalIgnoreCase)));
 
                 var expiresUtc = ExtractJwtExpirationOrDefault(capturedToken);
                 return new SunatSessionPayload(ruc, capturedToken, cookies, tipoUsuario, DateTime.UtcNow, expiresUtc);
@@ -430,27 +456,16 @@ public class PlaywrightSunatEngine : ISunatAutomationEngine
 
     private static async Task OpenConsultaCpeModuleAsync(IPage page)
     {
-        await page.WaitForTimeoutAsync(1500);
-        try
-        {
-            var tabEmpresas = await page.QuerySelectorAsync("a:has-text('Empresas'), div:has-text('Empresas'), span:has-text('Empresas')");
-            if (tabEmpresas is not null && await tabEmpresas.IsVisibleAsync())
-            {
-                await tabEmpresas.ClickAsync();
-                await page.WaitForTimeoutAsync(1500);
-            }
-        }
-        catch { /* ignore */ }
+        await ClickEmpresasTabAsync(page);
 
         await page.EvaluateAsync(@"() => {
             const el = document.getElementById('nivel4_11_38_1_1_1');
             if (el) {
-                el.click();
-                el.querySelectorAll('a, span, div').forEach(c => c.click());
+                const label = el.querySelector('.spanNivelDescripcion');
+                (label || el).click();
                 if (window.jQuery || window.$) {
                     const $ = window.jQuery || window.$;
-                    $('#nivel4_11_38_1_1_1').trigger('click');
-                    $('#nivel4_11_38_1_1_1 span').trigger('click');
+                    $(label || el).trigger('click');
                 }
             }
             if (typeof window.ejecuta === 'function') {

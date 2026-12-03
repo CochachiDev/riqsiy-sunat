@@ -1,6 +1,7 @@
 using FluentValidation;
 using RiqsiySunat.Contracts.Auth;
 using RiqsiySunat.Contracts.Comprobantes;
+using RiqsiySunat.Contracts.Descargas;
 using RiqsiySunat.Contracts.Empresas;
 using RiqsiySunat.Contracts.Sire;
 using RiqsiySunat.Contracts.SuperAdmin;
@@ -104,5 +105,19 @@ public class ValidarComprobantesRequestValidator : AbstractValidator<ValidarComp
         RuleFor(x => x)
             .Must(x => x.PropuestaId.HasValue || x.ListaId.HasValue || (x.Items is { Count: > 0 }))
             .WithMessage("Debes indicar comprobantes, una propuesta SIRE o una lista guardada.");
+    }
+}
+
+public class SolicitarDescargaMasivaRequestValidator : AbstractValidator<SolicitarDescargaMasivaRequest>
+{
+    public SolicitarDescargaMasivaRequestValidator()
+    {
+        RuleFor(x => x.EmpresaId).NotEmpty();
+        RuleFor(x => x)
+            .Must(x => x.PropuestaId.HasValue || x.ListaId.HasValue || (x.Items is { Count: > 0 }))
+            .WithMessage("Debes elegir una propuesta SIRE, lista guardada o comprobante individual.");
+        RuleFor(x => x)
+            .Must(x => x.IncluirXml || x.IncluirCdr || x.IncluirPdf)
+            .WithMessage("Selecciona al menos un formato de archivo (XML, CDR o PDF).");
     }
 }

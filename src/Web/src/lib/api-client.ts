@@ -154,3 +154,42 @@ export async function apiDownloadFile(
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+export async function apiFetchBlob(
+  path: string,
+  init: RequestInit = {},
+  allowRetry = true
+): Promise<{ blob: Blob; fileName: string | null }> {
+  const token = getAccessToken();
+  const headers = new Headers(init.headers);
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers,
+    credentials: "include",
+  });
+
+  if (res.status === 401 && allowRetry) {
+    const refreshed = await tryRefreshAccessToken();
+    if (refreshed) {
+      return apiFetchBlob(path, init, false);
+    }
+  }
+
+  if (!res.ok) {
+    const errPayload = await parseJsonSafe<{ error?: string }>(res).catch(() => null);
+    throw new ApiError(
+      errPayload?.error ?? "No pudimos generar o descargar el archivo solicitado.",
+      res.status
+    );
+  }
+
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const match = /filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(disposition);
+  const fileName = match?.[1] ? decodeURIComponent(match[1].replace(/"/g, "")) : null;
+  const blob = await res.blob();
+  return { blob, fileName };
+}

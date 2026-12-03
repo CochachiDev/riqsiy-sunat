@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AppShell, useWorkspace } from "@/components/layout/app-shell";
+import { DescargaMasivaPanel } from "@/components/comprobantes/descarga-masiva-panel";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, apiDownloadFile, apiRequest } from "@/lib/api-client";
@@ -40,6 +41,7 @@ const TIPO_CPE_INPUT_OPTIONS = [
 function ComprobantesContent() {
   const { activeEmpresa, activeEmpresaId, loadingWorkspace } = useWorkspace();
 
+  const [section, setSection] = useState<"validacion" | "descarga">("validacion");
   const [mode, setMode] = useState<ModeTab>("individual");
   const [lotes, setLotes] = useState<ValidacionLote[]>([]);
   const [selectedLoteId, setSelectedLoteId] = useState<string>("");
@@ -348,13 +350,40 @@ function ComprobantesContent() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
-          Validación de Comprobantes (CPE)
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Verifica validez de facturas, boletas y notas contra SUNAT de forma individual, desde SIRE/listas o cargando Excel.
-        </p>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
+            Comprobantes de Pago (CPE)
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Valida comprobantes en SUNAT o descarga masivamente archivos XML, CDR y PDF con caché local inteligente.
+          </p>
+        </div>
+
+        <div className="inline-flex self-start rounded-xl border border-gray-200/80 bg-white p-1">
+          <button
+            type="button"
+            onClick={() => setSection("validacion")}
+            className={
+              section === "validacion"
+                ? "min-h-[40px] rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white"
+                : "min-h-[40px] rounded-lg px-4 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900"
+            }
+          >
+            Validación Masiva
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection("descarga")}
+            className={
+              section === "descarga"
+                ? "min-h-[40px] rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white"
+                : "min-h-[40px] rounded-lg px-4 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900"
+            }
+          >
+            Descarga XML / CDR / PDF
+          </button>
+        </div>
       </div>
 
       {toast && (
@@ -373,10 +402,10 @@ function ComprobantesContent() {
         <div className="rounded-2xl border border-gray-200/80 bg-white p-10 text-center">
           <FileCheck2 className="mx-auto h-10 w-10 text-gray-300" />
           <h2 className="mt-4 text-base font-semibold text-gray-900">
-            Registra una empresa para validar comprobantes
+            Registra una empresa para gestionar comprobantes
           </h2>
           <p className="mt-1 text-sm text-gray-500">
-            Configura una empresa con credenciales de Validación CPE para consultar directamente a SUNAT.
+            Configura una empresa con acceso SOL y credenciales CPE para validar y descargar comprobantes desde SUNAT.
           </p>
           <Link
             href="/dashboard/empresas"
@@ -385,6 +414,8 @@ function ComprobantesContent() {
             Ir a Gestión de Empresas
           </Link>
         </div>
+      ) : section === "descarga" ? (
+        <DescargaMasivaPanel propuestas={propuestas} listas={listas} notify={notify} />
       ) : (
         <>
           {activeEmpresa && !activeEmpresa.cpeConfigurado && (
