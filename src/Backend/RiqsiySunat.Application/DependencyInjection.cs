@@ -1,0 +1,21 @@
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using RiqsiySunat.Application.Auth;
+using RiqsiySunat.Application.Empresas;
+using RiqsiySunat.Application.Sunat;
+using RiqsiySunat.Application.SuperAdmin;
+
+namespace RiqsiySunat.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplicationServices(this IServiceCollection services)
+    {
+        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IEmpresaService, EmpresaService>();
+        services.AddScoped<ISuperAdminService, SuperAdminService>();
+        services.AddScoped<ISunatOnboardingService, SunatOnboardingService>();
+        return services;
+    }
+}

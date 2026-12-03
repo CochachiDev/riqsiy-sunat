@@ -1,0 +1,193 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  Building2,
+  CalendarClock,
+  FileCheck2,
+  FileSpreadsheet,
+  FileText,
+  Inbox,
+  Landmark,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+} from "lucide-react";
+import { apiRequest, setAccessToken } from "@/lib/api-client";
+import type { Empresa, UserProfile } from "@/lib/types";
+import { CustomSelect } from "@/components/ui/custom-select";
+import { cn } from "@/lib/utils";
+
+interface AppShellProps {
+  children: React.ReactNode;
+}
+
+const NAV_ITEMS = [
+  { href: "/dashboard", label: "Resumen", icon: LayoutDashboard, ready: true },
+  { href: "/dashboard/empresas", label: "Empresas", icon: Building2, ready: true },
+  { href: "/dashboard/buzon", label: "Buzón SOL", icon: Inbox, ready: false },
+  { href: "/dashboard/sire", label: "Libros SIRE", icon: FileSpreadsheet, ready: false },
+  { href: "/dashboard/comprobantes", label: "Comprobantes", icon: FileCheck2, ready: false },
+  { href: "/dashboard/spot", label: "SPOT SUNAT", icon: Landmark, ready: false },
+  { href: "/dashboard/xml-pdf", label: "XML a PDF", icon: FileText, ready: false },
+  { href: "/dashboard/tareas", label: "Tareas programadas", icon: CalendarClock, ready: false },
+];
+
+export function AppShell({ children }: AppShellProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [activeEmpresaId, setActiveEmpresaId] = useState<string>("");
+
+  useEffect(() => {
+    let active = true;
+    async function loadSession() {
+      try {
+        const me = await apiRequest<UserProfile>("/api/v1/auth/me");
+        if (!active) return;
+        if (!me) {
+          router.replace("/login");
+          return;
+        }
+        setProfile(me);
+
+        const list = await apiRequest<Empresa[]>("/api/v1/empresas");
+        if (!active) return;
+        const safeList = list ?? [];
+        setEmpresas(safeList);
+        const first = safeList[0];
+        if (first) {
+          setActiveEmpresaId(first.id);
+        }
+      } catch {
+        if (active) router.replace("/login");
+      }
+    }
+    void loadSession();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  async function handleLogout() {
+    try {
+      await apiRequest<null>("/api/v1/auth/logout", { method: "POST" });
+    } catch {
+      // Cerrar sesión localmente incluso si el servidor ya revocó la sesión
+    } finally {
+      setAccessToken(null);
+      router.replace("/login");
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen bg-[#FAFAFA]">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-gray-200/80 bg-white px-4 py-5 md:flex">
+        <div className="flex items-center gap-2.5 px-2 pb-6">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white">
+            <ShieldCheck className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="text-sm font-semibold tracking-tight text-gray-900">RIQSIY SUNAT</div>
+            <div className="text-xs text-gray-500">Gestión Tributaria</div>
+          </div>
+        </div>
+
+        <nav className="flex-1 space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname === item.href;
+            if (!item.ready) {
+              return (
+                <div
+                  key={item.href}
+                  className="flex min-h-[40px] cursor-default items-center justify-between rounded-xl px-3 py-2 text-sm text-gray-400"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </span>
+                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500">
+                    Pronto
+                  </span>
+                </div>
+              );
+            }
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex min-h-[40px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition",
+                  isActive
+                    ? "bg-blue-50 text-blue-700"
+                    : "text-gray-600 hover:bg-gray-100/80 hover:text-gray-900"
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-gray-100 pt-4">
+          {profile && (
+            <div className="mb-3 px-2">
+              <div className="truncate text-sm font-medium text-gray-900">
+                {profile.nombres} {profile.apellidos}
+              </div>
+              <div className="truncate text-xs text-gray-500">{profile.tenantNombre}</div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="flex min-h-[40px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+          >
+            <LogOut className="h-4 w-4" />
+            Cerrar sesión
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex min-h-[64px] items-center justify-between gap-4 border-b border-gray-200/80 bg-white/90 px-6 backdrop-blur">
+          <div className="text-sm font-medium text-gray-500">
+            {profile ? profile.tenantNombre : "Cargando espacio de trabajo..."}
+          </div>
+
+          <div className="flex items-center gap-4">
+            {profile && (
+              <div className="hidden items-center gap-2 rounded-full bg-gray-100 px-3.5 py-1.5 text-xs font-medium text-gray-700 sm:flex">
+                <span>Créditos</span>
+                <span className="font-semibold text-gray-900 tabular-nums">
+                  {profile.creditosDisponibles.toLocaleString("es-PE")}
+                </span>
+              </div>
+            )}
+
+            <div className="w-64">
+              <CustomSelect
+                ariaLabel="Empresa activa"
+                placeholder="Sin empresas registradas"
+                value={activeEmpresaId}
+                onChange={setActiveEmpresaId}
+                options={empresas.map((e) => ({
+                  value: e.id,
+                  label: e.razonSocial,
+                  sublabel: `RUC ${e.ruc}`,
+                }))}
+              />
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>
+      </div>
+    </div>
+  );
+}

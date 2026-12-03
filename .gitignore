@@ -1,0 +1,24 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+TestResults/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+
+# Secrets & Local Environment
+.env
+.env.local
+appsettings.local.json
+appsettings.Development.local.json
+sunat_session_cache.json
+downloads/
+*.png

@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: riqsiy-sunat-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: riqsiy_sunat
+      POSTGRES_USER: riqsiy_sunat_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-RiqsiySunatDev2026!}
+    ports:
+      - "5434:5432"
+    volumes:
+      - riqsiy_sunat_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U riqsiy_sunat_user -d riqsiy_sunat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: riqsiy-sunat-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - riqsiy_sunat_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  riqsiy_sunat_pgdata:
+  riqsiy_sunat_redisdata:

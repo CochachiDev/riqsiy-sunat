@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-RiqsiySunat.Worker-8eb69b61-def5-487b-b7d5-846f57fd62de</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hangfire.NetCore" Version="1.8.25" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <PackageReference Include="Serilog.Extensions.Hosting" Version="11.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RiqsiySunat.Application\RiqsiySunat.Application.csproj" />
+    <ProjectReference Include="..\RiqsiySunat.Infrastructure\RiqsiySunat.Infrastructure.csproj" />
+    <ProjectReference Include="..\RiqsiySunat.Contracts\RiqsiySunat.Contracts.csproj" />
+  </ItemGroup>
+</Project>

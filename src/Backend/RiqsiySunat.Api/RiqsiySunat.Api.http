@@ -1,0 +1,6 @@
+@RiqsiySunat.Api_HostAddress = http://localhost:5215
+
+GET {{RiqsiySunat.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

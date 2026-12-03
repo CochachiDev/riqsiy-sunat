@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Backend/">
+    <Project Path="src/Backend/RiqsiySunat.Api/RiqsiySunat.Api.csproj" />
+    <Project Path="src/Backend/RiqsiySunat.Application/RiqsiySunat.Application.csproj" />
+    <Project Path="src/Backend/RiqsiySunat.Contracts/RiqsiySunat.Contracts.csproj" />
+    <Project Path="src/Backend/RiqsiySunat.Domain/RiqsiySunat.Domain.csproj" />
+    <Project Path="src/Backend/RiqsiySunat.Infrastructure/RiqsiySunat.Infrastructure.csproj" />
+    <Project Path="src/Backend/RiqsiySunat.Worker/RiqsiySunat.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RiqsiySunat.Tests/RiqsiySunat.Tests.csproj" />
+  </Folder>
+</Solution>

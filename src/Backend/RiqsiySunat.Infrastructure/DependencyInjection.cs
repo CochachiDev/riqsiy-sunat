@@ -1,0 +1,68 @@
+using Hangfire;
+using Hangfire.PostgreSql;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using RiqsiySunat.Application.Common.Interfaces;
+using RiqsiySunat.Infrastructure.BackgroundServices;
+using RiqsiySunat.Infrastructure.Persistence;
+using RiqsiySunat.Infrastructure.Security;
+using RiqsiySunat.Infrastructure.Services;
+using RiqsiySunat.Infrastructure.Sunat;
+using RiqsiySunat.Infrastructure.Tenant;
+using StackExchange.Redis;
+
+namespace RiqsiySunat.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructureServices(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        bool enableHangfire = true)
+    {
+        var connString = configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
+
+        services.AddScoped<ITenantContext, TenantContext>();
+
+        services.AddDbContext<AppDbContext>(options =>
+            options.UseNpgsql(connString, npgsql =>
+                npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName)));
+
+        services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddSingleton<ISecretVault, AesGcmSecretVault>();
+        services.AddScoped<IAuditService, AuditService>();
+        services.AddHostedService<RefreshTokenCleanupService>();
+
+        // Motor SUNAT: Pool Playwright + Token Broker Redis + Publicador de Progreso
+        services.AddSingleton<PlaywrightBrowserPool>();
+        services.AddSingleton<ISunatAutomationEngine, PlaywrightSunatEngine>();
+        services.AddSingleton<ISunatTokenBroker, RedisTokenBroker>();
+        services.AddSingleton<ISunatProgressPublisher, RedisSunatProgressPublisher>();
+
+        var redisConn = configuration["Redis:ConnectionString"]
+            ?? throw new InvalidOperationException("Redis:ConnectionString is not configured.");
+
+        services.AddSingleton<IConnectionMultiplexer>(_ =>
+        {
+            var options = ConfigurationOptions.Parse(redisConn);
+            options.AbortOnConnectFail = false;
+            return ConnectionMultiplexer.Connect(options);
+        });
+
+        if (enableHangfire)
+        {
+            services.AddHangfire(cfg => cfg
+                .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                .UseSimpleAssemblyNameTypeSerializer()
+                .UseRecommendedSerializerSettings()
+                .UsePostgreSqlStorage(c => c.UseNpgsqlConnection(connString)));
+        }
+
+        return services;
+    }
+}

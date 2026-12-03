@@ -1,0 +1,56 @@
+using Microsoft.EntityFrameworkCore;
+using RiqsiySunat.Domain.Entities;
+
+namespace RiqsiySunat.Application.Common.Interfaces;
+
+public interface IAppDbContext
+{
+    DbSet<Tenant> Tenants { get; }
+    DbSet<Usuario> Usuarios { get; }
+    DbSet<Rol> Roles { get; }
+    DbSet<Permiso> Permisos { get; }
+    DbSet<UsuarioRol> UsuarioRoles { get; }
+    DbSet<RolPermiso> RolPermisos { get; }
+    DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<Empresa> Empresas { get; }
+    DbSet<CreditoMovimiento> CreditoMovimientos { get; }
+    DbSet<AuditLog> AuditLogs { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken ct = default);
+}
+
+public interface ITenantContext
+{
+    Guid? TenantId { get; }
+    Guid? UserId { get; }
+    bool IsPlatformAdmin { get; }
+    void SetContext(Guid tenantId, Guid? userId = null, bool isPlatformAdmin = false);
+}
+
+public interface IPasswordHasher
+{
+    string HashPassword(string password);
+    bool VerifyPassword(string password, string hash);
+}
+
+public interface IJwtTokenGenerator
+{
+    (string Token, DateTime ExpiresAtUtc) GenerateAccessToken(
+        Usuario usuario,
+        IEnumerable<string> roles,
+        IEnumerable<string> permisos);
+
+    string GenerateSecureRefreshToken();
+    string ComputeTokenHash(string rawToken);
+}
+
+public interface ISecretVault
+{
+    string Encrypt(string plainText);
+    string Decrypt(string cipherText);
+}
+
+public interface IAuditService
+{
+    Task LogAsync(string accion, string? entidad = null, string? detalle = null, Guid? tenantId = null, Guid? usuarioId = null, CancellationToken ct = default);
+}
