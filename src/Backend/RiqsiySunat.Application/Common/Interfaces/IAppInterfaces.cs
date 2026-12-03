@@ -15,8 +15,17 @@ public interface IAppDbContext
     DbSet<Empresa> Empresas { get; }
     DbSet<CreditoMovimiento> CreditoMovimientos { get; }
     DbSet<AuditLog> AuditLogs { get; }
+    DbSet<SirePropuesta> SirePropuestas { get; }
+    DbSet<SireComprobante> SireComprobantes { get; }
+    DbSet<ListaComprobantes> ListasComprobantes { get; }
+    DbSet<ValidacionLote> ValidacionLotes { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
+}
+
+public interface ITenantFeatureGuard
+{
+    Task<(bool Allowed, string? Error)> EnsureModuleEnabledAsync(string moduleKey, CancellationToken ct = default);
 }
 
 public interface ITenantContext

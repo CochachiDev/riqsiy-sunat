@@ -1,6 +1,8 @@
 using FluentValidation;
 using RiqsiySunat.Contracts.Auth;
+using RiqsiySunat.Contracts.Comprobantes;
 using RiqsiySunat.Contracts.Empresas;
+using RiqsiySunat.Contracts.Sire;
 using RiqsiySunat.Contracts.SuperAdmin;
 
 namespace RiqsiySunat.Application.Validators;
@@ -66,5 +68,41 @@ public class AdjustCreditsRequestValidator : AbstractValidator<AdjustCreditsRequ
     {
         RuleFor(x => x.Cantidad).NotEqual(0).WithMessage("La cantidad de créditos no puede ser cero.");
         RuleFor(x => x.Motivo).NotEmpty().MaximumLength(250);
+    }
+}
+
+public class ConsultarSirePropuestaRequestValidator : AbstractValidator<ConsultarSirePropuestaRequest>
+{
+    public ConsultarSirePropuestaRequestValidator()
+    {
+        RuleFor(x => x.EmpresaId).NotEmpty();
+        RuleFor(x => x.TipoRegistro)
+            .NotEmpty()
+            .Must(v => v.Equals("RceCompras", StringComparison.OrdinalIgnoreCase) || v.Equals("RvieVentas", StringComparison.OrdinalIgnoreCase))
+            .WithMessage("El tipo de registro debe ser RceCompras o RvieVentas.");
+        RuleFor(x => x.Periodo)
+            .NotEmpty()
+            .Matches(@"^(20\d{2})(0[1-9]|1[0-2])$")
+            .WithMessage("El periodo tributario debe tener formato AAAAMM válido (ej. 202611).");
+    }
+}
+
+public class CrearListaComprobantesRequestValidator : AbstractValidator<CrearListaComprobantesRequest>
+{
+    public CrearListaComprobantesRequestValidator()
+    {
+        RuleFor(x => x.EmpresaId).NotEmpty();
+        RuleFor(x => x.Nombre).NotEmpty().MinimumLength(2).MaximumLength(150);
+    }
+}
+
+public class ValidarComprobantesRequestValidator : AbstractValidator<ValidarComprobantesRequest>
+{
+    public ValidarComprobantesRequestValidator()
+    {
+        RuleFor(x => x.EmpresaId).NotEmpty();
+        RuleFor(x => x)
+            .Must(x => x.PropuestaId.HasValue || x.ListaId.HasValue || (x.Items is { Count: > 0 }))
+            .WithMessage("Debes indicar comprobantes, una propuesta SIRE o una lista guardada.");
     }
 }

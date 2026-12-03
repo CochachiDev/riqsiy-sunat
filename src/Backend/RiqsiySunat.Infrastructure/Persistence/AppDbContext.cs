@@ -25,6 +25,10 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<CreditoMovimiento> CreditoMovimientos => Set<CreditoMovimiento>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<SirePropuesta> SirePropuestas => Set<SirePropuesta>();
+    public DbSet<SireComprobante> SireComprobantes => Set<SireComprobante>();
+    public DbSet<ListaComprobantes> ListasComprobantes => Set<ListaComprobantes>();
+    public DbSet<ValidacionLote> ValidacionLotes => Set<ValidacionLote>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -125,6 +129,69 @@ public class AppDbContext : DbContext, IAppDbContext
             b.Property(a => a.Entidad).HasMaxLength(80);
             b.Property(a => a.Detalle).HasMaxLength(500);
             b.HasIndex(a => new { a.TenantId, a.CreatedAt });
+        });
+
+        modelBuilder.Entity<SirePropuesta>(b =>
+        {
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Periodo).HasMaxLength(6).IsRequired();
+            b.Property(p => p.NumTicketSunat).HasMaxLength(80);
+            b.Property(p => p.NombreArchivoSunat).HasMaxLength(250);
+            b.Property(p => p.MensajeError).HasMaxLength(500);
+            b.Property(p => p.TotalBaseImponible).HasPrecision(18, 2);
+            b.Property(p => p.TotalIgv).HasPrecision(18, 2);
+            b.Property(p => p.MontoTotal).HasPrecision(18, 2);
+            b.HasIndex(p => new { p.TenantId, p.EmpresaId, p.TipoRegistro, p.Periodo });
+            b.HasOne(p => p.Empresa).WithMany().HasForeignKey(p => p.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+            b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<SireComprobante>(b =>
+        {
+            b.HasKey(c => c.Id);
+            b.Property(c => c.CarSunat).HasMaxLength(60);
+            b.Property(c => c.RucEmisor).HasMaxLength(20).IsRequired();
+            b.Property(c => c.RazonSocialEmisor).HasMaxLength(250).IsRequired();
+            b.Property(c => c.TipoCpe).HasMaxLength(4).IsRequired();
+            b.Property(c => c.Serie).HasMaxLength(15).IsRequired();
+            b.Property(c => c.Numero).HasMaxLength(20).IsRequired();
+            b.Property(c => c.Moneda).HasMaxLength(5).IsRequired();
+            b.Property(c => c.TipoCambio).HasPrecision(10, 4);
+            b.Property(c => c.BaseImponible).HasPrecision(18, 2);
+            b.Property(c => c.Igv).HasPrecision(18, 2);
+            b.Property(c => c.ImporteTotal).HasPrecision(18, 2);
+            b.Property(c => c.EstadoValidacionSunat).HasMaxLength(60);
+            b.Property(c => c.EstadoContribuyente).HasMaxLength(60);
+            b.Property(c => c.CondicionDomicilio).HasMaxLength(60);
+            b.Property(c => c.MetadataJson).HasColumnType("jsonb").IsRequired();
+            b.HasIndex(c => new { c.TenantId, c.PropuestaId });
+            b.HasIndex(c => new { c.TenantId, c.EmpresaId, c.RucEmisor, c.TipoCpe, c.Serie, c.Numero });
+            b.HasOne(c => c.Propuesta).WithMany(p => p.Comprobantes).HasForeignKey(c => c.PropuestaId).OnDelete(DeleteBehavior.Cascade);
+            b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<ListaComprobantes>(b =>
+        {
+            b.HasKey(l => l.Id);
+            b.Property(l => l.Nombre).HasMaxLength(150).IsRequired();
+            b.Property(l => l.Origen).HasMaxLength(40).IsRequired();
+            b.Property(l => l.Periodo).HasMaxLength(6);
+            b.Property(l => l.ItemsJson).HasColumnType("jsonb").IsRequired();
+            b.HasIndex(l => new { l.TenantId, l.EmpresaId, l.CreatedAt });
+            b.HasOne(l => l.Empresa).WithMany().HasForeignKey(l => l.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+            b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<ValidacionLote>(b =>
+        {
+            b.HasKey(v => v.Id);
+            b.Property(v => v.Nombre).HasMaxLength(150).IsRequired();
+            b.Property(v => v.Origen).HasMaxLength(40).IsRequired();
+            b.Property(v => v.MensajeError).HasMaxLength(500);
+            b.Property(v => v.ResultadosJson).HasColumnType("jsonb").IsRequired();
+            b.HasIndex(v => new { v.TenantId, v.EmpresaId, v.CreatedAt });
+            b.HasOne(v => v.Empresa).WithMany().HasForeignKey(v => v.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+            b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
         });
     }
 

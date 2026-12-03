@@ -72,7 +72,8 @@ export async function apiRequest<T>(
 ): Promise<T | null> {
   const token = getAccessToken();
   const headers = new Headers(init.headers);
-  if (!headers.has("Content-Type") && init.body) {
+  const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
+  if (!headers.has("Content-Type") && init.body && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
   if (token) {
@@ -105,4 +106,51 @@ export async function apiRequest<T>(
   }
 
   return parseJsonSafe<T>(res);
+}
+
+export async function apiDownloadFile(
+  path: string,
+  fallbackFileName: string,
+  allowRetry = true
+): Promise<void> {
+  const token = getAccessToken();
+  const headers = new Headers();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "GET",
+    headers,
+    credentials: "include",
+  });
+
+  if (res.status === 401 && allowRetry) {
+    const refreshed = await tryRefreshAccessToken();
+    if (refreshed) {
+      return apiDownloadFile(path, fallbackFileName, false);
+    }
+  }
+
+  if (!res.ok) {
+    const errPayload = await parseJsonSafe<{ error?: string }>(res).catch(() => null);
+    throw new ApiError(
+      errPayload?.error ?? "No pudimos descargar el archivo solicitado.",
+      res.status
+    );
+  }
+
+  const blob = await res.blob();
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const match = /filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(disposition);
+  const fileName = match?.[1] ? decodeURIComponent(match[1].replace(/"/g, "")) : fallbackFileName;
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

@@ -1,8 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Building2, CheckCircle2, KeyRound, Lock, Plus, RefreshCw, Search, ShieldCheck, Trash2, X } from "lucide-react";
-import { AppShell } from "@/components/layout/app-shell";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  Building2,
+  CheckCircle2,
+  KeyRound,
+  Lock,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Trash2,
+  X,
+} from "lucide-react";
+import { AppShell, useWorkspace } from "@/components/layout/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { ApiError, apiRequest } from "@/lib/api-client";
@@ -12,20 +24,24 @@ import type {
   Empresa,
   SunatJobEnqueuedResponse,
   SunatJobProgressEvent,
+  UpdateEmpresaPayload,
 } from "@/lib/types";
 
-export default function EmpresasPage() {
+function EmpresasContent() {
+  const { reloadEmpresas } = useWorkspace();
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const searchRef = useRef("");
   const [toast, setToast] = useState<{ text: string; tone: "success" | "error" } | null>(null);
 
   // Estado de progreso en vivo por empresaId (SignalR)
   const [liveProgress, setLiveProgress] = useState<Record<string, SunatJobProgressEvent>>({});
 
-  // Modal de registro
+  // Modal de creación / edición
   const [showModal, setShowModal] = useState(false);
+  const [editingEmpresa, setEditingEmpresa] = useState<Empresa | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [ruc, setRuc] = useState("");
@@ -37,6 +53,10 @@ export default function EmpresasPage() {
   const [sireClientSecret, setSireClientSecret] = useState("");
   const [cpeClientId, setCpeClientId] = useState("");
   const [cpeClientSecret, setCpeClientSecret] = useState("");
+
+  // AlertDialog de confirmación para eliminar (Apple HIG, sin window.confirm)
+  const [pendingDelete, setPendingDelete] = useState<Empresa | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const notify = useCallback((text: string, tone: "success" | "error" = "success") => {
     setToast({ text, tone });
@@ -58,23 +78,28 @@ export default function EmpresasPage() {
   }, []);
 
   useEffect(() => {
+    searchRef.current = search;
     const timer = setTimeout(() => {
       void loadEmpresas(search);
     }, 250);
     return () => clearTimeout(timer);
   }, [search, loadEmpresas]);
 
-  // Suscripción en tiempo real al Hub SignalR para progreso de validación SOL y credenciales API
+  // Suscripción estable en tiempo real al Hub SignalR (sin reconectar al escribir en el buscador)
   useEffect(() => {
     const conn = createSunatProgressConnection((evt) => {
+      if (evt.tipoOperacion !== "validar_sol" && evt.tipoOperacion !== "obtener_credenciales_api") {
+        return;
+      }
       setLiveProgress((prev) => ({ ...prev, [evt.empresaId]: evt }));
 
       if (evt.estado === "completado") {
         notify(evt.mensaje, "success");
-        void loadEmpresas(search);
+        void loadEmpresas(searchRef.current);
+        void reloadEmpresas();
       } else if (evt.estado === "error") {
         notify(evt.mensaje, "error");
-        void loadEmpresas(search);
+        void loadEmpresas(searchRef.current);
       }
     });
 
@@ -85,9 +110,10 @@ export default function EmpresasPage() {
     return () => {
       void conn.stop();
     };
-  }, [loadEmpresas, notify, search]);
+  }, [loadEmpresas, notify, reloadEmpresas]);
 
-  function resetForm() {
+  function openCreateModal() {
+    setEditingEmpresa(null);
     setRuc("");
     setRazonSocial("");
     setCorreo("");
@@ -98,34 +124,70 @@ export default function EmpresasPage() {
     setCpeClientId("");
     setCpeClientSecret("");
     setFormError(null);
+    setShowModal(true);
   }
 
-  async function handleCreate(e: FormEvent<HTMLFormElement>) {
+  function openEditModal(emp: Empresa) {
+    setEditingEmpresa(emp);
+    setRuc(emp.ruc);
+    setRazonSocial(emp.razonSocial);
+    setCorreo(emp.correoNotificacion ?? "");
+    setUsuarioSol("");
+    setClaveSol("");
+    setSireClientId("");
+    setSireClientSecret("");
+    setCpeClientId("");
+    setCpeClientSecret("");
+    setFormError(null);
+    setShowModal(true);
+  }
+
+  async function handleSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFormError(null);
     setSaving(true);
 
-    const payload: CreateEmpresaPayload = {
-      ruc,
-      razonSocial,
-      correoNotificacion: correo || undefined,
-      usuarioSol,
-      claveSol,
-      sireClientId: sireClientId || undefined,
-      sireClientSecret: sireClientSecret || undefined,
-      cpeClientId: cpeClientId || undefined,
-      cpeClientSecret: cpeClientSecret || undefined,
-    };
-
     try {
-      await apiRequest<Empresa>("/api/v1/empresas", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+      if (editingEmpresa) {
+        const payload: UpdateEmpresaPayload = {
+          razonSocial,
+          correoNotificacion: correo || undefined,
+          usuarioSol: usuarioSol || undefined,
+          claveSol: claveSol || undefined,
+          sireClientId: sireClientId || undefined,
+          sireClientSecret: sireClientSecret || undefined,
+          cpeClientId: cpeClientId || undefined,
+          cpeClientSecret: cpeClientSecret || undefined,
+          activa: editingEmpresa.activa,
+          esFavorita: editingEmpresa.esFavorita,
+        };
+        await apiRequest<Empresa>(`/api/v1/empresas/${editingEmpresa.id}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        notify("Datos de la empresa actualizados de forma cifrada.");
+      } else {
+        const payload: CreateEmpresaPayload = {
+          ruc,
+          razonSocial,
+          correoNotificacion: correo || undefined,
+          usuarioSol,
+          claveSol,
+          sireClientId: sireClientId || undefined,
+          sireClientSecret: sireClientSecret || undefined,
+          cpeClientId: cpeClientId || undefined,
+          cpeClientSecret: cpeClientSecret || undefined,
+        };
+        await apiRequest<Empresa>("/api/v1/empresas", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        notify("Empresa guardada de forma cifrada correctamente.");
+      }
+
       setShowModal(false);
-      resetForm();
-      notify("Empresa guardada de forma cifrada correctamente.");
-      await loadEmpresas(search);
+      await loadEmpresas(searchRef.current);
+      await reloadEmpresas();
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : "No se pudo guardar la empresa.");
     } finally {
@@ -198,29 +260,31 @@ export default function EmpresasPage() {
         }),
       });
       notify(empresa.activa ? "Empresa desactivada." : "Empresa activada.");
-      await loadEmpresas(search);
+      await loadEmpresas(searchRef.current);
+      await reloadEmpresas();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo actualizar el estado.");
     }
   }
 
-  async function handleDelete(empresa: Empresa) {
-    const confirmed = window.confirm(
-      `¿Eliminar la empresa ${empresa.razonSocial} (RUC ${empresa.ruc})?`
-    );
-    if (!confirmed) return;
-
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      await apiRequest<null>(`/api/v1/empresas/${empresa.id}`, { method: "DELETE" });
+      await apiRequest<null>(`/api/v1/empresas/${pendingDelete.id}`, { method: "DELETE" });
+      setPendingDelete(null);
       notify("Empresa eliminada.");
-      await loadEmpresas(search);
+      await loadEmpresas(searchRef.current);
+      await reloadEmpresas();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo eliminar la empresa.");
+    } finally {
+      setDeleting(false);
     }
   }
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -233,10 +297,7 @@ export default function EmpresasPage() {
           </div>
           <button
             type="button"
-            onClick={() => {
-              resetForm();
-              setShowModal(true);
-            }}
+            onClick={openCreateModal}
             className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             <Plus className="h-4 w-4" />
@@ -295,10 +356,7 @@ export default function EmpresasPage() {
             </p>
             <button
               type="button"
-              onClick={() => {
-                resetForm();
-                setShowModal(true);
-              }}
+              onClick={openCreateModal}
               className="mt-5 inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
             >
               <Plus className="h-4 w-4" />
@@ -403,7 +461,7 @@ export default function EmpresasPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             disabled={isBusy}
@@ -434,8 +492,17 @@ export default function EmpresasPage() {
 
                           <button
                             type="button"
+                            aria-label={`Editar ${emp.razonSocial}`}
+                            onClick={() => openEditModal(emp)}
+                            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+
+                          <button
+                            type="button"
                             aria-label={`Eliminar ${emp.razonSocial}`}
-                            onClick={() => void handleDelete(emp)}
+                            onClick={() => setPendingDelete(emp)}
                             className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-gray-400 transition hover:bg-red-50 hover:text-red-600"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -456,9 +523,13 @@ export default function EmpresasPage() {
           <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <div className="mb-5 flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">Nueva empresa</h2>
+                <h2 className="text-lg font-semibold text-gray-900">
+                  {editingEmpresa ? "Editar empresa" : "Nueva empresa"}
+                </h2>
                 <p className="text-xs text-gray-500">
-                  Tus credenciales se cifran antes de almacenarse. Recomendamos usar usuarios secundarios SOL.
+                  {editingEmpresa
+                    ? "Deja en blanco los campos de contraseña o credenciales que no desees modificar."
+                    : "Tus credenciales se cifran antes de almacenarse. Recomendamos usar usuarios secundarios SOL."}
                 </p>
               </div>
               <button
@@ -477,7 +548,7 @@ export default function EmpresasPage() {
               </div>
             )}
 
-            <form onSubmit={(e) => void handleCreate(e)} className="space-y-4">
+            <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="ruc" className="mb-1 block text-xs font-medium text-gray-700">
@@ -486,11 +557,12 @@ export default function EmpresasPage() {
                   <input
                     id="ruc"
                     required
+                    disabled={Boolean(editingEmpresa)}
                     maxLength={11}
                     value={ruc}
                     onChange={(e) => setRuc(e.target.value.replace(/\D/g, ""))}
                     placeholder="20607652105"
-                    className="min-h-[42px] w-full rounded-xl border border-gray-200 px-3.5 text-sm tabular-nums outline-none focus:border-blue-600"
+                    className="min-h-[42px] w-full rounded-xl border border-gray-200 px-3.5 text-sm tabular-nums outline-none focus:border-blue-600 disabled:bg-gray-50 disabled:text-gray-500"
                   />
                 </div>
                 <div>
@@ -509,10 +581,7 @@ export default function EmpresasPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="razonSocial"
-                  className="mb-1 block text-xs font-medium text-gray-700"
-                >
+                <label htmlFor="razonSocial" className="mb-1 block text-xs font-medium text-gray-700">
                   Razón social
                 </label>
                 <input
@@ -527,33 +596,29 @@ export default function EmpresasPage() {
 
               <div className="grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2">
                 <div>
-                  <label
-                    htmlFor="usuarioSol"
-                    className="mb-1 block text-xs font-medium text-gray-700"
-                  >
-                    Usuario SOL
+                  <label htmlFor="usuarioSol" className="mb-1 block text-xs font-medium text-gray-700">
+                    Usuario SOL {editingEmpresa ? "(opcional)" : ""}
                   </label>
                   <input
                     id="usuarioSol"
-                    required
+                    required={!editingEmpresa}
                     value={usuarioSol}
                     onChange={(e) => setUsuarioSol(e.target.value)}
+                    placeholder={editingEmpresa ? "Sin cambios" : ""}
                     className="min-h-[42px] w-full rounded-xl border border-gray-200 px-3.5 text-sm outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="claveSol"
-                    className="mb-1 block text-xs font-medium text-gray-700"
-                  >
-                    Clave SOL
+                  <label htmlFor="claveSol" className="mb-1 block text-xs font-medium text-gray-700">
+                    Clave SOL {editingEmpresa ? "(opcional)" : ""}
                   </label>
                   <input
                     id="claveSol"
                     type="password"
-                    required
+                    required={!editingEmpresa}
                     value={claveSol}
                     onChange={(e) => setClaveSol(e.target.value)}
+                    placeholder={editingEmpresa ? "••••••••" : ""}
                     className="min-h-[42px] w-full rounded-xl border border-gray-200 px-3.5 text-sm outline-none focus:border-blue-600"
                   />
                 </div>
@@ -561,7 +626,7 @@ export default function EmpresasPage() {
 
               <div className="border-t border-gray-100 pt-4">
                 <p className="mb-3 text-xs font-medium text-gray-500">
-                  Credenciales de servicios SUNAT (opcional, también puedes obtenerlas automáticamente luego)
+                  Credenciales de servicios SUNAT (opcional — también puedes obtenerlas automáticamente)
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <input
@@ -606,13 +671,51 @@ export default function EmpresasPage() {
                   disabled={saving}
                   className="min-h-[42px] rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                 >
-                  {saving ? "Guardando..." : "Guardar empresa"}
+                  {saving ? "Guardando..." : editingEmpresa ? "Guardar cambios" : "Guardar empresa"}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      {pendingDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-base font-semibold text-gray-900">Eliminar empresa</h2>
+            <p className="mt-2 text-sm text-gray-600">
+              ¿Deseas eliminar <span className="font-medium text-gray-900">{pendingDelete.razonSocial}</span> (RUC{" "}
+              <span className="tabular-nums">{pendingDelete.ruc}</span>)? También se eliminarán sus propuestas y listas guardadas.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setPendingDelete(null)}
+                className="min-h-[40px] rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void confirmDelete()}
+                className="min-h-[40px] rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {deleting ? "Eliminando..." : "Eliminar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function EmpresasPage() {
+  return (
+    <AppShell>
+      <EmpresasContent />
     </AppShell>
   );
 }

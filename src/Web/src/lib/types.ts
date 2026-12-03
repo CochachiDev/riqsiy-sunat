@@ -106,3 +106,137 @@ export interface SunatSessionStatus {
   expiraEnUtc: string | null;
   minutosRestantes: number;
 }
+
+export interface SirePropuesta {
+  id: string;
+  empresaId: string;
+  rucEmpresa: string;
+  razonSocialEmpresa: string;
+  tipoRegistro: "RceCompras" | "RvieVentas" | string;
+  periodo: string;
+  numTicketSunat: string | null;
+  totalRegistros: number;
+  totalBaseImponible: number;
+  totalIgv: number;
+  montoTotal: number;
+  estado: "Pendiente" | "Procesando" | "Completado" | "Fallido" | string;
+  mensajeError: string | null;
+  consultadoUtc: string | null;
+  createdAt: string;
+}
+
+export interface SireComprobante {
+  id: string;
+  propuestaId: string;
+  carSunat: string | null;
+  rucEmisor: string;
+  razonSocialEmisor: string;
+  tipoCpe: string;
+  serie: string;
+  numero: string;
+  fechaEmision: string | null;
+  moneda: string;
+  tipoCambio: number | null;
+  baseImponible: number;
+  igv: number;
+  importeTotal: number;
+  estadoValidacionSunat: string | null;
+  estadoContribuyente: string | null;
+  condicionDomicilio: string | null;
+  validadoUtc: string | null;
+}
+
+export interface SireComprobantesPage {
+  propuesta: SirePropuesta;
+  totalFiltrados: number;
+  sumaBaseFiltrada: number;
+  sumaIgvFiltrado: number;
+  sumaTotalFiltrado: number;
+  items: SireComprobante[];
+}
+
+export interface ComprobanteListaItem {
+  rucEmisor: string;
+  razonSocialEmisor?: string | null;
+  tipoCpe: string;
+  serie: string;
+  numero: string;
+  fechaEmision: string;
+  importeTotal: number;
+  moneda?: string | null;
+}
+
+export interface ListaComprobantes {
+  id: string;
+  empresaId: string;
+  nombre: string;
+  origen: string;
+  periodo: string | null;
+  totalItems: number;
+  createdAt: string;
+  items?: ComprobanteListaItem[] | null;
+}
+
+export interface ConsultarSireResponse {
+  job: SunatJobEnqueuedResponse;
+  propuesta: SirePropuesta;
+}
+
+export interface ValidarCpeItemInput {
+  rucEmisor: string;
+  tipoCpe: string;
+  serie: string;
+  numero: string;
+  fechaEmision: string;
+  monto: number | null;
+  razonSocialEmisor?: string | null;
+  sireComprobanteId?: string | null;
+}
+
+export interface ValidacionCpeResultadoItem {
+  rucEmisor: string;
+  razonSocialEmisor: string | null;
+  tipoCpe: string;
+  serie: string;
+  numero: string;
+  fechaEmision: string;
+  monto: number | null;
+  exitoConsulta: boolean;
+  estadoCpCodigo: string;
+  estadoCpDescripcion: string;
+  estadoRucCodigo: string | null;
+  estadoRucDescripcion: string | null;
+  condicionDomicilioCodigo: string | null;
+  condicionDomicilioDescripcion: string | null;
+  observaciones: string | null;
+  sireComprobanteId: string | null;
+}
+
+export interface ValidacionLote {
+  id: string;
+  empresaId: string;
+  rucEmpresa: string;
+  razonSocialEmpresa: string;
+  nombre: string;
+  origen: string;
+  origenId: string | null;
+  totalItems: number;
+  procesados: number;
+  validos: number;
+  noValidos: number;
+  conError: number;
+  estado: "Pendiente" | "Procesando" | "Completado" | "Fallido" | string;
+  mensajeError: string | null;
+  completadoUtc: string | null;
+  createdAt: string;
+}
+
+export interface ValidacionLoteDetail {
+  lote: ValidacionLote;
+  resultados: ValidacionCpeResultadoItem[];
+}
+
+export interface ValidarCpeResponse {
+  job: SunatJobEnqueuedResponse;
+  lote: ValidacionLote;
+}

@@ -9,6 +9,7 @@ using RiqsiySunat.Infrastructure.Persistence;
 using RiqsiySunat.Infrastructure.Security;
 using RiqsiySunat.Infrastructure.Services;
 using RiqsiySunat.Infrastructure.Sunat;
+using RiqsiySunat.Infrastructure.Sunat.Official;
 using RiqsiySunat.Infrastructure.Tenant;
 using StackExchange.Redis;
 
@@ -36,13 +37,25 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddSingleton<ISecretVault, AesGcmSecretVault>();
         services.AddScoped<IAuditService, AuditService>();
+        services.AddScoped<ITenantFeatureGuard, TenantFeatureGuard>();
+        services.AddSingleton<IExcelReportService, ExcelReportService>();
         services.AddHostedService<RefreshTokenCleanupService>();
 
-        // Motor SUNAT: Pool Playwright + Token Broker Redis + Publicador de Progreso
+        // Cliente HTTP para APIs oficiales SUNAT (OAuth2, SIRE, Validación CPE)
+        services.AddHttpClient("SunatOfficial", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(45);
+            client.DefaultRequestHeaders.Add("User-Agent", "RiqsiySunat-SaaS/1.0");
+        });
+
+        // Motor SUNAT: Pool Playwright + Token Broker Redis + Publicador de Progreso + APIs Oficiales
         services.AddSingleton<PlaywrightBrowserPool>();
         services.AddSingleton<ISunatAutomationEngine, PlaywrightSunatEngine>();
         services.AddSingleton<ISunatTokenBroker, RedisTokenBroker>();
         services.AddSingleton<ISunatProgressPublisher, RedisSunatProgressPublisher>();
+        services.AddSingleton<ISunatOAuthClient, SunatOAuthClient>();
+        services.AddSingleton<ISireApiClient, SireApiClient>();
+        services.AddSingleton<IValidacionCpeApiClient, ValidacionCpeApiClient>();
 
         var redisConn = configuration["Redis:ConnectionString"]
             ?? throw new InvalidOperationException("Redis:ConnectionString is not configured.");

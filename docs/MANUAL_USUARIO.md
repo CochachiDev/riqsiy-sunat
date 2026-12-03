@@ -1,0 +1,150 @@
+# Manual de Usuario — RIQSIY SUNAT (Sprints 1 al 3)
+
+Bienvenido al manual operativo de **RIQSIY SUNAT**, plataforma de gestión tributaria multi-empresa para estudios contables y empresas en Perú.
+
+Este manual cubre paso a paso todos los módulos habilitados hasta el **Sprint 3**:
+1. Inicio de sesión, registro del estudio contable y barra superior.
+2. **Resumen operativo** (`/dashboard`).
+3. **Gestión de Empresas** (`/dashboard/empresas`): registro, validación de Clave SOL y obtención automática de credenciales SIRE y CPE.
+4. **Libros SIRE** (`/dashboard/sire`): consultas RCE (Compras) y RVIE (Ventas), filtros, **Guardar data (Listas)** y exportación a Excel.
+5. **Validación de Comprobantes (CPE)** (`/dashboard/comprobantes`): validación individual, desde SIRE/listas y carga masiva desde Excel.
+
+---
+
+## 1. Flujo General de Trabajo (De principio a fin)
+
+```mermaid
+flowchart LR
+    A["1. Crear cuenta<br/>del Estudio Contable"] --> B["2. Registrar Empresa<br/>(RUC + Clave SOL)"]
+    B --> C["3. Validar SOL y<br/>Obtener SIRE / CPE"]
+    C --> D["4. Consultar Libros SIRE<br/>(RCE Compras / RVIE Ventas)"]
+    D --> E["5a. Exportar Excel<br/>o Validar toda la propuesta"]
+    D --> F["5b. Filtrar y usar<br/>'Guardar data' (Lista)"]
+    F --> G["6. Validar solo esa Lista<br/>en Comprobantes (y descargar XML/PDF)"]
+```
+
+---
+
+## 2. Acceso al Sistema y Selección de Empresa Activa
+
+### 2.1 Registro e Inicio de Sesión
+- **Crear cuenta nueva (`/register`):** Ingresa el nombre de tu estudio contable, tus datos personales, correo y contraseña segura (mínimo 8 caracteres con mayúscula, minúscula, número y símbolo). Al crear la cuenta se asignan **1,000 créditos iniciales** de bienvenida.
+- **Iniciar sesión (`/login`):** Ingresa con tu correo y contraseña. Por seguridad, tras 5 intentos fallidos consecutivos la cuenta se protege temporalmente por 15 minutos.
+
+### 2.2 Selector de Empresa Activa (Barra Superior)
+En la esquina superior derecha siempre verás el **selector de empresa activa** y tu saldo de **Créditos**.
+- Al cambiar la empresa en el selector superior, las vistas de **Libros SIRE** y **Comprobantes** cambian automáticamente para mostrar los datos de la empresa seleccionada.
+
+---
+
+## 3. Resumen Operativo (`/dashboard`)
+
+Muestra una vista rápida del estado de tu estudio contable:
+- **Créditos disponibles** y plan actual.
+- **Empresas activas** frente al total registrado.
+- **Empresas con SIRE activo** y **Empresas listas para Validación CPE**.
+- **Últimos movimientos de créditos** registrados en tu cuenta.
+
+---
+
+## 4. Gestión de Empresas (`/dashboard/empresas`)
+
+Desde aquí administras todos los RUCs de tus clientes de forma centralizada y cifrada.
+
+### 4.1 Registrar una nueva empresa
+1. Haz clic en **+ Nueva empresa**.
+2. Completa **RUC (11 dígitos)**, **Razón Social**, correo de alertas (opcional), **Usuario SOL** y **Clave SOL**.
+3. Los campos de **SIRE Client ID/Secret** y **Validación CPE Client ID/Secret** son opcionales al crear la empresa: puedes dejarlos vacíos y obtenerlos automáticamente en el siguiente paso.
+4. Haz clic en **Guardar empresa**. Todas las credenciales se cifran antes de almacenarse.
+
+### 4.2 Botones de acción por empresa
+| Acción | Qué hace | Cuándo usarla |
+| :--- | :--- | :--- |
+| **Validar SOL** | Verifica en SUNAT que el RUC, Usuario SOL y Clave SOL sean correctos, detecta si el usuario es **Primario** o **Secundario** y deja lista una sesión segura. | Al registrar una empresa o si cambiaste la Clave SOL. |
+| **Obtener SIRE/CPE** | Ingresa automáticamente al portal SUNAT SOL y extrae y cifra tanto las credenciales de **SIRE** como las de **Validación CPE**. | Cuando la empresa tiene usuario SOL **Primario** con sus aplicativos creados en SUNAT. |
+| **Editar (lápiz)** | Permite actualizar razón social, correo, Clave SOL o ingresar manualmente las credenciales SIRE/CPE. | Si la empresa usa usuario **Secundario** o deseas cambiar credenciales manualmente. |
+| **Interruptor Activa/Inactiva** | Habilita o pausa temporalmente la empresa en tu estudio. | Para clientes pausados sin borrar su historial. |
+| **Eliminar (papelera)** | Abre una confirmación para borrar la empresa y sus propuestas/listas asociadas. | Cuando ya no administras ese RUC. |
+
+### 4.3 Significado de las etiquetas de estado
+- **SOL verificada · Primario / Secundario:** Acceso comprobado con SUNAT.
+- **SIRE Listo / Pendiente:** Indica si la empresa ya puede consultar propuestas RCE y RVIE.
+- **CPE Listo / Pendiente:** Indica si la empresa ya puede validar comprobantes masivamente contra SUNAT.
+
+---
+
+## 5. Libros SIRE (`/dashboard/sire`)
+
+Permite descargar las propuestas oficiales de **RCE (Registro de Compras)** y **RVIE (Registro de Ventas)** directamente desde SUNAT.
+
+### 5.1 Consultar una propuesta nueva
+1. Verifica que la empresa correcta esté elegida en el selector superior (debe tener **SIRE Listo**).
+2. Selecciona **Libro SIRE** (`RCE · Registro de Compras` o `RVIE · Registro de Ventas`), **Año** y **Mes**.
+3. Haz clic en **Consultar propuesta**.
+4. Verás la barra de progreso en vivo: solicitud de ticket en SUNAT → espera de generación → descarga y carga automática de comprobantes.
+
+### 5.2 ¿Por qué ya aparece cargada al volver a entrar? vs. ¿Para qué sirve "Guardar data"?
+
+Esta es la diferencia clave entre ambos conceptos:
+
+```mermaid
+flowchart TD
+    P["Propuesta consultada en SUNAT<br/>(Se guarda AUTOMÁTICAMENTE en tu historial)<br/>Ejemplo: RCE Compras 202611 — 500 comprobantes"]
+    P -->|"Al volver a entrar al sistema"| AUTO["Aparece cargada automáticamente<br/>en el selector 'Propuestas consultadas'<br/>(no necesitas consultar a SUNAT otra vez)"]
+    P -->|"Aplicas filtros en pantalla<br/>(ej. Solo Facturas 01 mayores a S/ 1,000)"| FILT["Vista filtrada en tabla<br/>Ejemplo: 12 comprobantes"]
+    FILT -->|"Haces clic en 'Guardar data'"| LISTA["Lista Guardada con nombre propio<br/>Ej: 'Facturas > S/ 1,000 Nov 2026' (12 items)"]
+    LISTA --> VAL["En Comprobantes: validas en SUNAT<br/>SOLO esos 12 comprobantes"]
+    LISTA --> DESC["En Sprint 4: descargas XML/CDR/PDF<br/>SOLO de esos 12 comprobantes"]
+```
+
+En resumen:
+- **Propuestas consultadas (automático):** Guarda el **mes completo** tal cual vino de SUNAT. Por eso, al salir y volver a entrar, siempre aparece tu última propuesta cargada sin dar clic previo ni consultar a SUNAT de nuevo.
+- **Guardar data (manual, sobre lo filtrado):** Guarda un **recorte específico con nombre propio** (los comprobantes que quedaron visibles después de aplicar tus filtros de búsqueda, tipo de CPE, estado o montos). Esa **Lista guardada** aparece en la sección inferior y sirve como paquete de trabajo reutilizable en **Comprobantes** (y en la futura descarga masiva de XML/CDR/PDF).
+
+### 5.3 Acciones disponibles sobre una propuesta
+- **Filtros instantáneos:** Busca por RUC, razón social, serie o número; filtra por tipo de comprobante (`01`, `03`, `07`, `08`, `14`), por estado de validación SUNAT o por rango de montos (`Mín S/` – `Máx S/`). Los 4 indicadores superiores (Comprobantes, Base imponible, IGV e Importe total) se recalculan automáticamente según tus filtros.
+- **Guardar data:** Crea una **Lista guardada** con los comprobantes actualmente visibles en la tabla filtrada.
+- **Validar CPE:** Envía toda la propuesta a validación oficial contra SUNAT. Al terminar, la columna **Estado SUNAT** de cada fila se actualiza automáticamente (`Aceptado`, `Anulado`, `No existe`, etc.).
+- **Exportar Excel:** Descarga un archivo `.xlsx` listo para contabilidad con encabezados formateados, montos numéricos, totales y estados de validación SUNAT.
+
+---
+
+## 6. Validación de Comprobantes — CPE (`/dashboard/comprobantes`)
+
+Verifica en línea contra SUNAT si un comprobante existe, está aceptado o anulado, y consulta el estado del RUC emisor y su condición de domicilio.
+
+```mermaid
+flowchart LR
+    M1["Modo 1: Individual<br/>(1 comprobante manual)"] --> JOB["Validación en línea<br/>con SUNAT (progreso en vivo)"]
+    M2["Modo 2: Desde SIRE / Lista<br/>(Propuesta completa o Lista guardada)"] --> JOB
+    M3["Modo 3: Desde Excel (.xlsx)<br/>(Hasta 500 filas con plantilla)"] --> JOB
+    JOB --> HIST["Historial de Lotes guardados<br/>(KPIs + Tabla filtrable + Exportar Excel)"]
+```
+
+### 6.1 Los 3 modos de validación
+1. **Individual:** Ingresa RUC emisor, tipo de comprobante (`01`, `03`, `04`, `07`, `08`, `R1`), serie, número, fecha de emisión y monto total, y haz clic en **Validar en SUNAT**.
+2. **Desde SIRE / Lista:**
+   - Elige **Propuesta SIRE consultada** (para validar un periodo completo) o **Lista guardada** (para validar un subconjunto creado previamente con **Guardar data**).
+   - Haz clic en **Validar lote masivo**.
+3. **Desde Excel (`.xlsx`):**
+   - Haz clic en **Descargar plantilla Excel** para obtener el formato oficial (`RUC_EMISOR`, `TIPO_CPE`, `SERIE`, `NUMERO`, `FECHA_EMISION`, `MONTO`, `RAZON_SOCIAL`).
+   - Llena tus filas (hasta 500 comprobantes por archivo), selecciona el archivo `.xlsx` y haz clic en **Validar Excel**.
+
+### 6.2 Historial de lotes, filtros y exportación
+- Cada validación queda guardada en **Lotes de validación recientes** para la empresa activa.
+- Al seleccionar cualquier lote verás:
+  - **Indicadores:** Total consultados, Aceptados/Válidos, Anulados/No existen y Errores de consulta.
+  - **Filtro por resultado:** Todos, Solo aceptados, Anulados/No existen o Con error.
+  - **Columnas detalladas:** Emisor, Comprobante, Fecha, Monto, **Estado CPE** (`Aceptado`, `Autorizado`, `Anulado`, `No existe`), **Estado RUC** (`Activo`, `Baja definitiva`, `Suspensión temporal`, etc.) y **Condición de Domicilio** (`Habido`, `No habido`, `No hallado`, etc.).
+  - **Exportar Excel:** Descarga el reporte completo con semaforización de colores (verde para aceptados, rojo para observados/anulados).
+
+---
+
+## 7. Preguntas Frecuentes (FAQ)
+
+- **¿Por qué una empresa muestra "SIRE Pendiente" o "CPE Pendiente"?**
+  Porque aún no tiene registradas sus credenciales de API SUNAT. Si el usuario SOL es **Primario** y ya creaste los aplicativos en el portal SUNAT, usa el botón **Obtener SIRE/CPE** en **Empresas**. Si usas usuario **Secundario**, haz clic en el ícono de **Editar (lápiz)** en **Empresas** e ingrésalas manualmente.
+- **Si ya validé mis comprobantes desde Libros SIRE, ¿se pierden si cierro el navegador?**
+  No. Tanto la propuesta SIRE como el lote de validación y el estado SUNAT de cada comprobante quedan guardados permanentemente en tu espacio de trabajo.
+- **¿Puedo cambiar de empresa mientras tengo varias propuestas guardadas?**
+  Sí. Cada empresa mantiene de forma completamente separada sus propuestas SIRE, listas guardadas y lotes de validación.
