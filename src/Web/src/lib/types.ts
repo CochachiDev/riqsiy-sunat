@@ -467,6 +467,9 @@ export interface TenantAdmin {
   maxComprobantesPorLote: number;
   subscriptionEndsAtUtc: string | null;
   totalTareasProgramadas: number;
+  ownerNombre?: string | null;
+  ownerEmail?: string | null;
+  ownerTelefono?: string | null;
 }
 
 export interface PlanSuscripcion {

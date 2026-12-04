@@ -55,7 +55,11 @@ public class SuperAdminService : ISuperAdminService
                 t.MaxUsuarios,
                 t.MaxTareasProgramadas,
                 t.MaxComprobantesPorLote,
-                t.SubscriptionEndsAtUtc
+                t.SubscriptionEndsAtUtc,
+                Owner = t.Usuarios
+                    .OrderBy(u => u.CreatedAt)
+                    .Select(u => new { Nombre = u.Nombres + " " + u.Apellidos, u.Email, u.Telefono })
+                    .FirstOrDefault()
             })
             .ToListAsync(ct);
 
@@ -63,7 +67,8 @@ public class SuperAdminService : ISuperAdminService
             t.Id, t.Nombre, t.Slug, t.PlanCodigo, t.Estado, t.CreditosDisponibles, t.FeatureFlagsJson,
             t.TotalEmpresas, t.TotalUsuarios, t.CreatedAt,
             t.MaxEmpresas, t.MaxUsuarios, t.MaxTareasProgramadas, t.MaxComprobantesPorLote,
-            t.SubscriptionEndsAtUtc, taskCounts.GetValueOrDefault(t.Id, 0))).ToList();
+            t.SubscriptionEndsAtUtc, taskCounts.GetValueOrDefault(t.Id, 0),
+            t.Owner?.Nombre?.Trim(), t.Owner?.Email, t.Owner?.Telefono)).ToList();
     }
 
     public async Task<(TenantAdminDto? Data, string? Error)> UpdateTenantGovernanceAsync(
@@ -105,12 +110,14 @@ public class SuperAdminService : ISuperAdminService
         await _audit.LogAsync("SUPERADMIN_UPDATE_TENANT", "Tenant", $"Plan={tenant.PlanCodigo}, Estado={tenant.Estado}, MaxEmp={tenant.MaxEmpresas}", tenant.Id, _tenantContext.UserId, ct);
 
         var totalTareas = await _db.TareasProgramadas.IgnoreQueryFilters().CountAsync(t => t.TenantId == tenant.Id, ct);
+        var owner = tenant.Usuarios.OrderBy(u => u.CreatedAt).FirstOrDefault();
 
         return (new TenantAdminDto(
             tenant.Id, tenant.Nombre, tenant.Slug, tenant.PlanCodigo, tenant.Estado.ToString(),
             tenant.CreditosDisponibles, tenant.FeatureFlagsJson, tenant.Empresas.Count, tenant.Usuarios.Count, tenant.CreatedAt,
             tenant.MaxEmpresas, tenant.MaxUsuarios, tenant.MaxTareasProgramadas, tenant.MaxComprobantesPorLote,
-            tenant.SubscriptionEndsAtUtc, totalTareas), null);
+            tenant.SubscriptionEndsAtUtc, totalTareas,
+            owner is null ? null : $"{owner.Nombres} {owner.Apellidos}".Trim(), owner?.Email, owner?.Telefono), null);
     }
 
     public async Task<(TenantAdminDto? Data, string? Error)> AdjustCreditsAsync(

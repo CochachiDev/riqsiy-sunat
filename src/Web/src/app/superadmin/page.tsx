@@ -10,12 +10,16 @@ import {
   CreditCard,
   Edit3,
   Lock,
+  Mail,
+  Phone,
   Receipt,
   RefreshCw,
+  Search,
   Settings2,
   ShieldCheck,
   Sliders,
   Sparkles,
+  User,
   Users,
   X,
 } from "lucide-react";
@@ -88,6 +92,7 @@ function SuperAdminContent() {
   const { profile, loadingWorkspace, reloadProfile } = useWorkspace();
 
   const [activeTab, setActiveTab] = useState<"estudios" | "planes" | "config">("estudios");
+  const [searchTerm, setSearchTerm] = useState("");
   const [tenants, setTenants] = useState<TenantAdmin[]>([]);
   const [plans, setPlans] = useState<PlanSuscripcion[]>([]);
   const [pagos, setPagos] = useState<SuscripcionPago[]>([]);
@@ -419,6 +424,15 @@ function SuperAdminContent() {
   const totalEmpresas = tenants.reduce((acc, t) => acc + t.totalEmpresas, 0);
   const totalCreditos = tenants.reduce((acc, t) => acc + t.creditosDisponibles, 0);
 
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  const filteredTenants = normalizedSearch
+    ? tenants.filter((t) =>
+        [t.nombre, t.ownerNombre, t.ownerEmail, t.ownerTelefono, t.planCodigo, t.estado]
+          .filter(Boolean)
+          .some((val) => val!.toLowerCase().includes(normalizedSearch))
+      )
+    : tenants;
+
   const planSelectOptions = plans.map((p) => ({
     value: p.codigo,
     label: `${p.nombre} (${p.codigo})`,
@@ -551,107 +565,160 @@ function SuperAdminContent() {
             No existen estudios contables registrados todavía.
           </div>
         ) : (
-          <div className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200/80 bg-white">
-            {tenants.map((t) => {
-              const parsedFlags = parseFlags(t.featureFlagsJson);
-              return (
-                <div
-                  key={t.id}
-                  className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between"
+          <div className="space-y-3">
+            <div className="relative max-w-md">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Buscar por estudio, nombre, correo o teléfono..."
+                aria-label="Buscar estudios"
+                className="min-h-[42px] w-full rounded-xl border border-gray-200/80 bg-white pr-9 pl-10 text-sm outline-none focus:border-blue-600"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute top-1/2 right-2.5 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                 >
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-gray-900">{t.nombre}</span>
-                      <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-semibold text-gray-700">
-                        {t.planCodigo}
-                      </span>
-                      <span
-                        className={
-                          t.estado === "Active"
-                            ? "rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
-                            : t.estado === "Suspended" || t.estado === "Expired"
-                              ? "rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700"
-                              : "rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700"
-                        }
-                      >
-                        {t.estado}
-                      </span>
-                      <span className="text-xs text-gray-400">
-                        Vigencia: {formatDate(t.subscriptionEndsAtUtc)}
-                      </span>
-                    </div>
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Building2 className="h-3.5 w-3.5 text-gray-400" />
-                        {t.totalEmpresas}/{t.maxEmpresas} empresas
-                      </span>
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <CalendarClock className="h-3.5 w-3.5 text-gray-400" />
-                        {t.totalTareasProgramadas}/{t.maxTareasProgramadas} tareas
-                      </span>
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Users className="h-3.5 w-3.5 text-gray-400" />
-                        {t.totalUsuarios} usuarios
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-medium text-blue-700 tabular-nums">
-                        <Coins className="h-3.5 w-3.5" />
-                        {t.creditosDisponibles.toLocaleString("es-PE")} créditos
-                      </span>
-                    </div>
+            {filteredTenants.length === 0 ? (
+              <div className="rounded-2xl border border-gray-200/80 bg-white p-10 text-center text-sm text-gray-500">
+                No se encontraron estudios que coincidan con &ldquo;{searchTerm}&rdquo;.
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200/80 bg-white">
+                {filteredTenants.map((t) => {
+                  const parsedFlags = parseFlags(t.featureFlagsJson);
+                  return (
+                    <div
+                      key={t.id}
+                      className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between"
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-gray-900">{t.nombre}</span>
+                          <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-semibold text-gray-700">
+                            {t.planCodigo}
+                          </span>
+                          <span
+                            className={
+                              t.estado === "Active"
+                                ? "rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
+                                : t.estado === "Suspended" || t.estado === "Expired"
+                                  ? "rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700"
+                                  : "rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700"
+                            }
+                          >
+                            {t.estado}
+                          </span>
+                          <span className="text-xs text-gray-400">
+                            Vigencia: {formatDate(t.subscriptionEndsAtUtc)}
+                          </span>
+                        </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      {(
-                        [
-                          { label: "SIRE", on: parsedFlags.sire },
-                          { label: "Comprobantes", on: parsedFlags.comprobantes },
-                          { label: "Buzón SOL", on: parsedFlags.buzonSol },
-                          { label: "SPOT", on: parsedFlags.spot },
-                        ] as const
-                      ).map((m) => (
-                        <span
-                          key={m.label}
-                          className={
-                            m.on
-                              ? "rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700"
-                              : "rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-400 line-through"
-                          }
+                        {(t.ownerNombre || t.ownerEmail || t.ownerTelefono) && (
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-700">
+                            {t.ownerNombre && (
+                              <span className="inline-flex items-center gap-1.5 font-medium">
+                                <User className="h-3.5 w-3.5 text-gray-400" />
+                                {t.ownerNombre}
+                              </span>
+                            )}
+                            {t.ownerEmail && (
+                              <span className="inline-flex items-center gap-1.5 text-gray-600">
+                                <Mail className="h-3.5 w-3.5 text-gray-400" />
+                                {t.ownerEmail}
+                              </span>
+                            )}
+                            {t.ownerTelefono && (
+                              <span className="inline-flex items-center gap-1.5 text-gray-600 tabular-nums">
+                                <Phone className="h-3.5 w-3.5 text-gray-400" />
+                                {t.ownerTelefono}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Building2 className="h-3.5 w-3.5 text-gray-400" />
+                            {t.totalEmpresas}/{t.maxEmpresas} empresas
+                          </span>
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <CalendarClock className="h-3.5 w-3.5 text-gray-400" />
+                            {t.totalTareasProgramadas}/{t.maxTareasProgramadas} tareas
+                          </span>
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Users className="h-3.5 w-3.5 text-gray-400" />
+                            {t.totalUsuarios} usuarios
+                          </span>
+                          <span className="inline-flex items-center gap-1 font-medium text-blue-700 tabular-nums">
+                            <Coins className="h-3.5 w-3.5" />
+                            {t.creditosDisponibles.toLocaleString("es-PE")} créditos
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          {(
+                            [
+                              { label: "SIRE", on: parsedFlags.sire },
+                              { label: "Comprobantes", on: parsedFlags.comprobantes },
+                              { label: "Buzón SOL", on: parsedFlags.buzonSol },
+                              { label: "SPOT", on: parsedFlags.spot },
+                            ] as const
+                          ).map((m) => (
+                            <span
+                              key={m.label}
+                              className={
+                                m.on
+                                  ? "rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700"
+                                  : "rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-400 line-through"
+                              }
+                            >
+                              {m.label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openRenewModal(t)}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
                         >
-                          {m.label}
-                        </span>
-                      ))}
+                          <Sparkles className="h-4 w-4" />
+                          Activar / Renovar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openCreditModal(t)}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                        >
+                          <Coins className="h-4 w-4 text-blue-600" />
+                          Créditos
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openGovernanceModal(t)}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                        >
+                          <Settings2 className="h-4 w-4" />
+                          Cuotas
+                        </button>
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openRenewModal(t)}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-                    >
-                      <Sparkles className="h-4 w-4" />
-                      Activar / Renovar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openCreditModal(t)}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                    >
-                      <Coins className="h-4 w-4 text-blue-600" />
-                      Créditos
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openGovernanceModal(t)}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                    >
-                      <Settings2 className="h-4 w-4" />
-                      Cuotas
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            )}
           </div>
         )
       ) : activeTab === "planes" ? (

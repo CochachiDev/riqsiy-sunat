@@ -16,7 +16,10 @@ public record TenantAdminDto(
     int MaxTareasProgramadas = 0,
     int MaxComprobantesPorLote = 20,
     DateTime? SubscriptionEndsAtUtc = null,
-    int TotalTareasProgramadas = 0);
+    int TotalTareasProgramadas = 0,
+    string? OwnerNombre = null,
+    string? OwnerEmail = null,
+    string? OwnerTelefono = null);
 
 public record UpdateTenantGovernanceRequest(
     string PlanCodigo,
