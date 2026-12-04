@@ -21,6 +21,8 @@ public interface IAppDbContext
     DbSet<ValidacionLote> ValidacionLotes { get; }
     DbSet<ProcesoJob> ProcesoJobs { get; }
     DbSet<CpeArchivo> CpeArchivos { get; }
+    DbSet<BuzonMensaje> BuzonMensajes { get; }
+    DbSet<TareaProgramada> TareasProgramadas { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

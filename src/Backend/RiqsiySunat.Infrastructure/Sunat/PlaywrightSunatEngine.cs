@@ -298,7 +298,7 @@ public class PlaywrightSunatEngine : ISunatAutomationEngine
         }, ct);
     }
 
-    private async Task<string> LoginToMenuInternetAsync(
+    internal async Task<string> LoginToMenuInternetAsync(
         IPage page,
         string ruc,
         string usuarioSol,
@@ -316,18 +316,28 @@ public class PlaywrightSunatEngine : ISunatAutomationEngine
         });
 
         await page.WaitForSelectorAsync("#txtRuc", new PageWaitForSelectorOptions { Timeout = 20000 });
+        await page.WaitForSelectorAsync("#btnAceptar", new PageWaitForSelectorOptions { Timeout = 10000 });
+        try { await page.WaitForLoadStateAsync(LoadState.Load, new PageWaitForLoadStateOptions { Timeout = 8000 }); } catch { /* continuar */ }
+        await page.WaitForTimeoutAsync(500);
 
         if (onProgress is not null)
             await onProgress(30, "Enviando credenciales SOL de forma segura...");
 
-        await page.FillAsync("#txtRuc", ruc.Trim());
-        await page.FillAsync("#txtUsuario", usuarioSol.Trim());
-        await page.FillAsync("#txtContrasena", claveSol.Trim());
-        await page.ClickAsync("#btnAceptar");
+        async Task FillAndSubmitAsync()
+        {
+            await page.FillAsync("#txtRuc", ruc.Trim());
+            await page.FillAsync("#txtUsuario", usuarioSol.Trim());
+            await page.FillAsync("#txtContrasena", claveSol.Trim());
+            await page.ClickAsync("#btnAceptar");
+        }
+
+        await FillAndSubmitAsync();
 
         // Esperar dinámicamente hasta 25s a que SUNAT complete el redirect OAuth2 hacia e-menu.sunat.gob.pe/.../MenuInternet.htm
         // Importante: la URL de login contiene "?originalUrl=...AutenticaMenuInternet.htm", por eso validamos Host + Path exacto + DOM del menú.
-        var loginDeadline = DateTime.UtcNow.AddSeconds(25);
+        var loginStarted = DateTime.UtcNow;
+        var loginDeadline = loginStarted.AddSeconds(25);
+        var retriedClick = false;
         var menuLoaded = false;
         while (DateTime.UtcNow < loginDeadline)
         {
@@ -368,6 +378,21 @@ public class PlaywrightSunatEngine : ISunatAutomationEngine
                          page.Url.Contains("login", StringComparison.OrdinalIgnoreCase)))
                     {
                         throw new InvalidOperationException($"SUNAT rechazó las credenciales: {loginError}");
+                    }
+
+                    // Si tras 6s seguimos en el formulario de login sin error (el primer clic pudo dispararse antes de que jQuery enlazara #btnAceptar), re-enviar 1 vez
+                    if (!retriedClick && (DateTime.UtcNow - loginStarted).TotalSeconds >= 6)
+                    {
+                        var stillOnLoginForm = await page.EvaluateAsync<bool>(
+                            @"() => document.querySelector('#txtRuc') !== null && document.querySelector('#btnAceptar') !== null");
+                        if (stillOnLoginForm)
+                        {
+                            retriedClick = true;
+                            _logger.LogDebug("Re-enviando formulario SOL para RUC={Ruc} tras 6s sin redirección...", ruc);
+                            await FillAndSubmitAsync();
+                            await page.WaitForTimeoutAsync(1000);
+                            continue;
+                        }
                     }
 
                     // Si SUNAT muestra pantalla intermedia (actualización de datos/correo), intentar omitirla

@@ -58,9 +58,9 @@ const NAV_ITEMS = [
   { href: "/dashboard/sire", label: "Libros SIRE", icon: FileSpreadsheet, ready: true },
   { href: "/dashboard/comprobantes", label: "Comprobantes", icon: FileCheck2, ready: true },
   { href: "/dashboard/xml-pdf", label: "XML a PDF", icon: FileText, ready: true },
-  { href: "/dashboard/buzon", label: "Buzón SOL", icon: Inbox, ready: false },
+  { href: "/dashboard/buzon", label: "Buzón SOL", icon: Inbox, ready: true },
   { href: "/dashboard/spot", label: "SPOT SUNAT", icon: Landmark, ready: false },
-  { href: "/dashboard/tareas", label: "Tareas programadas", icon: CalendarClock, ready: false },
+  { href: "/dashboard/tareas", label: "Tareas programadas", icon: CalendarClock, ready: true },
 ];
 
 export function AppShell({ children }: AppShellProps) {

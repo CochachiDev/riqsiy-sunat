@@ -62,6 +62,8 @@ public static class DependencyInjection
         services.AddSingleton<ISireApiClient, SireApiClient>();
         services.AddSingleton<IValidacionCpeApiClient, ValidacionCpeApiClient>();
         services.AddSingleton<IApiCpeDownloader, ApiCpeDownloader>();
+        services.AddSingleton<IBuzonSolClient, BuzonSolClient>();
+        services.AddSingleton<INotificationSender, NotificationSender>();
 
         var redisConn = configuration["Redis:ConnectionString"]
             ?? throw new InvalidOperationException("Redis:ConnectionString is not configured.");
@@ -80,6 +82,7 @@ public static class DependencyInjection
                 .UseSimpleAssemblyNameTypeSerializer()
                 .UseRecommendedSerializerSettings()
                 .UsePostgreSqlStorage(c => c.UseNpgsqlConnection(connString)));
+            services.AddScoped<IRecurringTaskScheduler, HangfireRecurringTaskScheduler>();
         }
 
         return services;

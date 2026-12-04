@@ -75,6 +75,93 @@ namespace RiqsiySunat.Infrastructure.Persistence.Migrations
                     b.ToTable("AuditLogs");
                 });
 
+            modelBuilder.Entity("RiqsiySunat.Domain.Entities.BuzonMensaje", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AdjuntosJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Asunto")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("CodigoDocumento")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("FechaNotificacionUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Leido")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("RawMetadataJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Remitente")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("ResumenContenido")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTime>("SincronizadoUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SunatMsgId")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("TieneAdjuntos")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Urgente")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId");
+
+                    b.HasIndex("TenantId", "EmpresaId", "FechaNotificacionUtc");
+
+                    b.HasIndex("TenantId", "EmpresaId", "SunatMsgId")
+                        .IsUnique();
+
+                    b.ToTable("BuzonMensajes");
+                });
+
             modelBuilder.Entity("RiqsiySunat.Domain.Entities.CpeArchivo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -768,6 +855,93 @@ namespace RiqsiySunat.Infrastructure.Persistence.Migrations
                     b.ToTable("SirePropuestas");
                 });
 
+            modelBuilder.Entity("RiqsiySunat.Domain.Entities.TareaProgramada", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("CanalNotificacion")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CronExpression")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("DestinoNotificacion")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("HangfireJobId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("ParametrosJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TipoTarea")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TotalEjecuciones")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UltimaEjecucionUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UltimoEstado")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("UltimoResumen")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ZonaHoraria")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId");
+
+                    b.HasIndex("HangfireJobId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "EmpresaId", "Activa");
+
+                    b.ToTable("TareasProgramadas");
+                });
+
             modelBuilder.Entity("RiqsiySunat.Domain.Entities.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -975,6 +1149,17 @@ namespace RiqsiySunat.Infrastructure.Persistence.Migrations
                     b.ToTable("ValidacionLotes");
                 });
 
+            modelBuilder.Entity("RiqsiySunat.Domain.Entities.BuzonMensaje", b =>
+                {
+                    b.HasOne("RiqsiySunat.Domain.Entities.Empresa", "Empresa")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Empresa");
+                });
+
             modelBuilder.Entity("RiqsiySunat.Domain.Entities.CpeArchivo", b =>
                 {
                     b.HasOne("RiqsiySunat.Domain.Entities.Empresa", "Empresa")
@@ -1061,6 +1246,17 @@ namespace RiqsiySunat.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("RiqsiySunat.Domain.Entities.SirePropuesta", b =>
+                {
+                    b.HasOne("RiqsiySunat.Domain.Entities.Empresa", "Empresa")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Empresa");
+                });
+
+            modelBuilder.Entity("RiqsiySunat.Domain.Entities.TareaProgramada", b =>
                 {
                     b.HasOne("RiqsiySunat.Domain.Entities.Empresa", "Empresa")
                         .WithMany()

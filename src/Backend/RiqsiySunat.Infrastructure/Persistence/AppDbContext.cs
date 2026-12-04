@@ -31,6 +31,8 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<ValidacionLote> ValidacionLotes => Set<ValidacionLote>();
     public DbSet<ProcesoJob> ProcesoJobs => Set<ProcesoJob>();
     public DbSet<CpeArchivo> CpeArchivos => Set<CpeArchivo>();
+    public DbSet<BuzonMensaje> BuzonMensajes => Set<BuzonMensaje>();
+    public DbSet<TareaProgramada> TareasProgramadas => Set<TareaProgramada>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -225,6 +227,40 @@ public class AppDbContext : DbContext, IAppDbContext
             b.Property(a => a.MetadataJson).HasColumnType("jsonb").IsRequired();
             b.HasIndex(a => new { a.TenantId, a.EmpresaId, a.CpeKey }).IsUnique();
             b.HasOne(a => a.Empresa).WithMany().HasForeignKey(a => a.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+            b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<BuzonMensaje>(b =>
+        {
+            b.HasKey(m => m.Id);
+            b.Property(m => m.SunatMsgId).HasMaxLength(80).IsRequired();
+            b.Property(m => m.CodigoDocumento).HasMaxLength(80);
+            b.Property(m => m.Asunto).HasMaxLength(400).IsRequired();
+            b.Property(m => m.Remitente).HasMaxLength(150).IsRequired();
+            b.Property(m => m.Categoria).HasMaxLength(60).IsRequired();
+            b.Property(m => m.ResumenContenido).HasMaxLength(4000);
+            b.Property(m => m.AdjuntosJson).HasColumnType("jsonb").IsRequired();
+            b.Property(m => m.RawMetadataJson).HasColumnType("jsonb").IsRequired();
+            b.HasIndex(m => new { m.TenantId, m.EmpresaId, m.SunatMsgId }).IsUnique();
+            b.HasIndex(m => new { m.TenantId, m.EmpresaId, m.FechaNotificacionUtc });
+            b.HasOne(m => m.Empresa).WithMany().HasForeignKey(m => m.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+            b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<TareaProgramada>(b =>
+        {
+            b.HasKey(t => t.Id);
+            b.Property(t => t.Nombre).HasMaxLength(150).IsRequired();
+            b.Property(t => t.CronExpression).HasMaxLength(80).IsRequired();
+            b.Property(t => t.ZonaHoraria).HasMaxLength(60).IsRequired();
+            b.Property(t => t.ParametrosJson).HasColumnType("jsonb").IsRequired();
+            b.Property(t => t.DestinoNotificacion).HasMaxLength(200);
+            b.Property(t => t.HangfireJobId).HasMaxLength(120).IsRequired();
+            b.Property(t => t.UltimoEstado).HasMaxLength(40);
+            b.Property(t => t.UltimoResumen).HasMaxLength(500);
+            b.HasIndex(t => new { t.TenantId, t.EmpresaId, t.Activa });
+            b.HasIndex(t => t.HangfireJobId).IsUnique();
+            b.HasOne(t => t.Empresa).WithMany().HasForeignKey(t => t.EmpresaId).OnDelete(DeleteBehavior.Cascade);
             b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
         });
     }

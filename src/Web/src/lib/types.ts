@@ -323,3 +323,71 @@ export interface UblParsedDocument {
   digestValue: string | null;
   items: UblLineItem[];
 }
+
+export interface BuzonAdjunto {
+  index: number;
+  codigoArchivo: string;
+  nombreArchivo: string;
+  descargado: boolean;
+}
+
+export interface BuzonMensaje {
+  id: string;
+  empresaId: string;
+  empresaRuc: string;
+  empresaRazonSocial: string;
+  sunatMsgId: string;
+  codigoDocumento: string | null;
+  asunto: string;
+  remitente: string;
+  categoria: string;
+  urgente: boolean;
+  leido: boolean;
+  tieneAdjuntos: boolean;
+  fechaNotificacionUtc: string;
+  resumenContenido: string | null;
+  adjuntos: BuzonAdjunto[];
+  sincronizadoUtc: string;
+}
+
+export interface BuzonResumen {
+  totalMensajes: number;
+  noLeidos: number;
+  urgentes: number;
+  conAdjuntos: number;
+  citacionesYResoluciones: number;
+  ultimaSincronizacionUtc: string | null;
+}
+
+export interface SincronizarBuzonResponse {
+  jobId: string;
+  totalEmpresas: number;
+  mensaje: string;
+}
+
+export interface TareaProgramada {
+  id: string;
+  empresaId: string;
+  empresaRuc: string;
+  empresaRazonSocial: string;
+  nombre: string;
+  tipoTarea: "BuzonSol" | "SirePropuesta" | string;
+  cronExpression: string;
+  zonaHoraria: string;
+  canalNotificacion: "Ninguno" | "Email" | "WhatsApp" | string;
+  destinoNotificacion: string | null;
+  activa: boolean;
+  tipoRegistroSire: string | null;
+  soloUrgentes: boolean;
+  ultimaEjecucionUtc: string | null;
+  ultimoEstado: string | null;
+  ultimoResumen: string | null;
+  totalEjecuciones: number;
+  createdAt: string;
+}
+
+export interface EjecutarTareaAhoraResponse {
+  tareaId: string;
+  jobId: string;
+  mensaje: string;
+}

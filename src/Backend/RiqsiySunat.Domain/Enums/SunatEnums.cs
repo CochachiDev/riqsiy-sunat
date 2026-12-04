@@ -34,3 +34,16 @@ public enum EstadoJob
     Completado = 2,
     Fallido = 3
 }
+
+public enum TipoTareaProgramada
+{
+    BuzonSol = 1,
+    SirePropuesta = 2
+}
+
+public enum CanalNotificacion
+{
+    Ninguno = 0,
+    Email = 1,
+    WhatsApp = 2
+}

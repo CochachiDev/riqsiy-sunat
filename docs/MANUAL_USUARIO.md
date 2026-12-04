@@ -188,3 +188,31 @@ Convierte cualquier comprobante **XML UBL 2.1** (Factura, Boleta, Nota de Crédi
   No. Tanto la propuesta SIRE como el lote de validación y el estado SUNAT de cada comprobante quedan guardados permanentemente en tu espacio de trabajo.
 - **¿Puedo cambiar de empresa mientras tengo varias propuestas guardadas?**
   Sí. Cada empresa mantiene de forma completamente separada sus propuestas SIRE, listas guardadas y lotes de validación.
+
+
+---
+
+## 7. Módulo Buzón Electrónico SOL (`/dashboard/buzon`)
+
+Permite revisar desde una sola bandeja las notificaciones oficiales de SUNAT de una empresa o de **todas las empresas del estudio contable**.
+
+### Qué incluye
+- **Resumen ejecutivo:** contadores de *No leídos*, *Urgentes*, *Con adjuntos* y *Citaciones / Resoluciones*.
+- **Clasificación automática de prioridad:** marca como **Urgente** las esquelas de citación, cartas inductivas, órdenes de pago, resoluciones de multa o ejecución coactiva y requerimientos de fiscalización.
+- **Sincronización en vivo:** presiona **Sincronizar Buzón SOL** para consultar directamente tu portal SOL (1 empresa o todas a la vez) con barra de progreso en tiempo real.
+- **Gestión y adjuntos:** marca mensajes como leídos/no leídos, filtra por categoría o texto y descarga los documentos PDF adjuntos con caché local.
+
+---
+
+## 8. Módulo Tareas Programadas (`/dashboard/tareas`)
+
+Automatiza la revisión periódica de SUNAT en hora oficial de Perú (`America/Lima`) sin intervención manual.
+
+### Cómo programar una tarea
+1. Ingresa a **Tareas programadas** y haz clic en **Nueva tarea programada**.
+2. Selecciona la **Empresa** y el tipo de acción:
+   - **Revisión de Buzón Electrónico SOL:** sincroniza la bandeja y avisa cuando llegan notificaciones nuevas (opcionalmente solo si son urgentes).
+   - **Consulta de Propuesta SIRE:** actualiza automáticamente RCE Compras o RVIE Ventas del periodo vigente.
+3. Elige una frecuencia predefinida (*Lunes a viernes · 8:00 AM*, *Todos los días · 8:00 AM*, *Cada 6 horas*, etc.) o un horario personalizado.
+4. Selecciona el canal de aviso (**Correo electrónico**, **WhatsApp** o solo registro en el panel).
+5. Usa el interruptor para pausar o reactivar la tarea en cualquier momento, o pulsa **Ejecutar ahora** para probarla al instante.

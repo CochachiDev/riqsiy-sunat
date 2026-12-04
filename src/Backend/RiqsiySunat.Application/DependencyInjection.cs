@@ -1,12 +1,14 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using RiqsiySunat.Application.Auth;
+using RiqsiySunat.Application.Buzon;
 using RiqsiySunat.Application.Comprobantes;
 using RiqsiySunat.Application.Descargas;
 using RiqsiySunat.Application.Empresas;
 using RiqsiySunat.Application.Sire;
 using RiqsiySunat.Application.Sunat;
 using RiqsiySunat.Application.SuperAdmin;
+using RiqsiySunat.Application.Tareas;
 
 namespace RiqsiySunat.Application;
 
@@ -22,6 +24,8 @@ public static class DependencyInjection
         services.AddScoped<ISireService, SireService>();
         services.AddScoped<IValidacionCpeService, ValidacionCpeService>();
         services.AddScoped<IDescargaCpeService, DescargaCpeService>();
+        services.AddScoped<IBuzonService, BuzonService>();
+        services.AddScoped<ITareasProgramadasService, TareasProgramadasService>();
         return services;
     }
 }
