@@ -1,13 +1,15 @@
 using System.Globalization;
 using ClosedXML.Excel;
 using RiqsiySunat.Application.Common.Interfaces;
+using RiqsiySunat.Application.Spot;
 using RiqsiySunat.Contracts.Comprobantes;
+using RiqsiySunat.Contracts.Spot;
 using RiqsiySunat.Domain.Entities;
 using RiqsiySunat.Domain.Enums;
 
 namespace RiqsiySunat.Infrastructure.Services;
 
-public class ExcelReportService : IExcelReportService
+public class ExcelReportService : IExcelReportService, ISpotExcelExporter
 {
     public byte[] ExportSirePropuesta(SirePropuesta propuesta, IReadOnlyList<SireComprobante> comprobantes)
     {
@@ -269,5 +271,70 @@ public class ExcelReportService : IExcelReportService
         }
 
         return items;
+    }
+
+    public byte[] ExportSpotConsulta(
+        SpotConsulta consulta,
+        string rucEmpresa,
+        string razonSocial,
+        IReadOnlyList<SpotRegistroDto> registros)
+    {
+        using var wb = new XLWorkbook();
+        var ws = wb.Worksheets.Add($"SPOT_{consulta.TipoSpot}");
+
+        ws.Cell(1, 1).Value = $"RIQSIY SUNAT - {consulta.TipoSpot} ({consulta.RolContribuyente})";
+        ws.Cell(1, 1).Style.Font.Bold = true;
+        ws.Cell(1, 1).Style.Font.FontSize = 13;
+        ws.Cell(2, 1).Value = $"Empresa: {razonSocial} (RUC {rucEmpresa}) | Rango: {consulta.FechaInicio:yyyy-MM-dd} al {consulta.FechaFin:yyyy-MM-dd}";
+        ws.Cell(2, 1).Style.Font.FontColor = XLColor.FromHtml("#4B5563");
+
+        string[] headers =
+        [
+            "Constancia / Nro", "Fecha Operación", "Periodo", "RUC Contraparte", "Razón Social Contraparte",
+            "Tipo CPE", "Serie-Número", "Cód. Bien/Servicio", "Moneda", "Monto Base", "Monto SPOT", "Estado"
+        ];
+
+        const int headerRow = 4;
+        for (var i = 0; i < headers.Length; i++)
+        {
+            var cell = ws.Cell(headerRow, i + 1);
+            cell.Value = headers[i];
+            cell.Style.Font.Bold = true;
+            cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#1D4ED8");
+            cell.Style.Font.FontColor = XLColor.White;
+        }
+
+        for (var r = 0; r < registros.Count; r++)
+        {
+            var item = registros[r];
+            var row = headerRow + 1 + r;
+            ws.Cell(row, 1).Value = item.NumeroConstancia;
+            ws.Cell(row, 2).Value = item.FechaOperacion;
+            ws.Cell(row, 3).Value = item.PeriodoTributario ?? string.Empty;
+            ws.Cell(row, 4).Value = item.RucContraparte;
+            ws.Cell(row, 5).Value = item.RazonSocialContraparte;
+            ws.Cell(row, 6).Value = item.TipoComprobante ?? string.Empty;
+            ws.Cell(row, 7).Value = item.SerieNumero ?? string.Empty;
+            ws.Cell(row, 8).Value = item.CodigoBienServicio ?? string.Empty;
+            ws.Cell(row, 9).Value = item.Moneda;
+            ws.Cell(row, 10).Value = item.MontoBase;
+            ws.Cell(row, 10).Style.NumberFormat.Format = "#,##0.00";
+            ws.Cell(row, 11).Value = item.MontoSpot;
+            ws.Cell(row, 11).Style.NumberFormat.Format = "#,##0.00";
+            ws.Cell(row, 12).Value = item.Estado ?? "Registrado";
+        }
+
+        var totalRow = headerRow + 1 + registros.Count;
+        ws.Cell(totalRow, 10).Value = "TOTAL";
+        ws.Cell(totalRow, 10).Style.Font.Bold = true;
+        ws.Cell(totalRow, 11).Value = registros.Sum(x => x.MontoSpot);
+        ws.Cell(totalRow, 11).Style.Font.Bold = true;
+        ws.Cell(totalRow, 11).Style.NumberFormat.Format = "#,##0.00";
+
+        ws.Columns().AdjustToContents();
+
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return ms.ToArray();
     }
 }

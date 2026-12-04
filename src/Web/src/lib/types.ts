@@ -35,6 +35,14 @@ export interface Empresa {
   createdAt: string;
 }
 
+export interface RucLookupResult {
+  ruc: string;
+  razonSocial: string;
+  estado: string | null;
+  condicion: string | null;
+  tipoContribuyente: string | null;
+}
+
 export interface CreateEmpresaPayload {
   ruc: string;
   razonSocial: string;
@@ -390,4 +398,63 @@ export interface EjecutarTareaAhoraResponse {
   tareaId: string;
   jobId: string;
   mensaje: string;
+}
+
+export interface SpotRegistro {
+  claveUnica: string;
+  tipoSpot: string;
+  numeroConstancia: string;
+  fechaOperacion: string;
+  rucContraparte: string;
+  razonSocialContraparte: string;
+  tipoComprobante: string | null;
+  serieNumero: string | null;
+  codigoBienServicio: string | null;
+  moneda: string;
+  montoBase: number;
+  montoSpot: number;
+  periodoTributario: string | null;
+  estado: string | null;
+}
+
+export interface SpotConsulta {
+  id: string;
+  empresaId: string;
+  empresaRuc: string;
+  empresaRazonSocial: string;
+  tipoSpot: "Detracciones" | "Percepciones" | "Retenciones" | string;
+  rolContribuyente: "Sujeto" | "Agente" | string;
+  fechaInicio: string;
+  fechaFin: string;
+  estado: "Pendiente" | "Procesando" | "Completado" | "Fallido" | string;
+  totalVentanas: number;
+  totalRegistros: number;
+  montoTotal: number;
+  mensajeError: string | null;
+  consultadoUtc: string | null;
+  createdAt: string;
+}
+
+export interface SpotConsultaDetail {
+  consulta: SpotConsulta;
+  registros: SpotRegistro[];
+}
+
+export interface ConsultarSpotResponse {
+  jobId: string;
+  consulta: SpotConsulta;
+  mensaje: string;
+}
+
+export interface TenantAdmin {
+  id: string;
+  nombre: string;
+  slug: string;
+  planCodigo: string;
+  estado: "Trial" | "Active" | "Suspended" | string;
+  creditosDisponibles: number;
+  featureFlagsJson: string;
+  totalEmpresas: number;
+  totalUsuarios: number;
+  createdAt: string;
 }

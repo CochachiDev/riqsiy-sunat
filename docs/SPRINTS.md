@@ -13,7 +13,7 @@ Este documento registra el estado real del proyecto **`riqsiy-sunat`**, lo ya co
 | **Sprint 3** | **SIRE** (API Oficial RCE/RVIE + Listas Guardadas + Excel) + **Validación Masiva CPE** (API Oficial) | ✅ **COMPLETADO** | `dotnet build` 0 err, `15/15` tests, migración `AddSireAndValidacion` (+4 tablas), `tsc`/`eslint`/`next build` PASS |
 | **Sprint 4** | **Descarga Masiva XML / CDR / PDF** (`api-cpe` + Polly + Circuit Breaker + Storage + ZIP) + **Conversor XML → PDF (QuestPDF)** + Créditos | ✅ **COMPLETADO** | `dotnet build` 0 err, `23/23` tests, migración `AddCpeArchivosAndJobs`, `tsc`/`eslint`/`next build` PASS |
 | **Sprint 5** | **Buzón Electrónico SOL** (lectura unificada + adjuntos) + **Tareas Programadas** (Hangfire Cron + Email/WhatsApp) | ✅ **COMPLETADO** | `dotnet build` 0 err, `29/29` tests, migración `AddBuzonAndTareas`, `tsc`/`eslint`/`next build` PASS |
-| **Sprint 6** | **SPOT SUNAT** (Detracciones, Percepciones, Retenciones con particionamiento de fechas) + Proxies ISP + Auditoría Final | ⏳ **SIGUIENTE** | Pendiente |
+| **Sprint 6** | **SPOT SUNAT** (Detracciones, Percepciones, Retenciones con particionamiento de fechas) + Proxies ISP + `/superadmin` + Docker Prod | ✅ **COMPLETADO** | `dotnet build` 0 err, `34/34` tests, migración `AddSpot`, `tsc`/`eslint`/`next build` PASS, Dockerfiles listos |
 
 ### Alcance Estricto (In-Scope vs Out-of-Scope)
 - **Incluidos:** Gobierno SaaS (`/superadmin`), Multi-Empresa + Bóveda SOL, SIRE (RCE/RVIE), Validación CPE, Descarga Masiva XML/CDR/PDF, Conversor XML→PDF, Buzón Electrónico SOL + Tareas Programadas, SPOT SUNAT.

@@ -6,6 +6,7 @@ using RiqsiySunat.Application.Comprobantes;
 using RiqsiySunat.Application.Descargas;
 using RiqsiySunat.Application.Empresas;
 using RiqsiySunat.Application.Sire;
+using RiqsiySunat.Application.Spot;
 using RiqsiySunat.Application.Sunat;
 using RiqsiySunat.Application.SuperAdmin;
 using RiqsiySunat.Application.Tareas;
@@ -26,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<IDescargaCpeService, DescargaCpeService>();
         services.AddScoped<IBuzonService, BuzonService>();
         services.AddScoped<ITareasProgramadasService, TareasProgramadasService>();
+        services.AddScoped<ISpotService, SpotService>();
         return services;
     }
 }

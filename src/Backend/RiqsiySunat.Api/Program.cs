@@ -145,10 +145,25 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.MapHealthChecks("/health");
-app.MapGet("/api/v1/health", async (AppDbContext db) =>
+app.MapGet("/api/v1/health", async (AppDbContext db, StackExchange.Redis.IConnectionMultiplexer redis, RiqsiySunat.Application.Common.Interfaces.IStickyProxyResolver proxyResolver) =>
 {
     var dbOk = await db.Database.CanConnectAsync();
-    return Results.Ok(new { status = dbOk ? "ok" : "degraded", service = "RiqsiySunat.Api", utc = DateTime.UtcNow });
+    var redisOk = false;
+    try
+    {
+        var pong = await redis.GetDatabase().PingAsync();
+        redisOk = pong.TotalMilliseconds >= 0;
+    }
+    catch { /* redis degraded */ }
+
+    var allOk = dbOk && redisOk;
+    return Results.Ok(new
+    {
+        status = allOk ? "ok" : "degraded",
+        service = "RiqsiySunat.Api",
+        checks = new { postgres = dbOk ? "ok" : "error", redis = redisOk ? "ok" : "error", stickyProxyPool = proxyResolver.PoolSize },
+        utc = DateTime.UtcNow
+    });
 });
 
 app.UseCors("AppCors");

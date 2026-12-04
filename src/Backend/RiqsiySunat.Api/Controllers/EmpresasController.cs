@@ -18,11 +18,22 @@ namespace RiqsiySunat.Api.Controllers;
 public class EmpresasController(
     IEmpresaService empresaService,
     ISunatOnboardingService sunatOnboarding,
+    IRucLookupClient rucLookupClient,
     ITenantContext tenantContext,
     IBackgroundJobClient backgroundJobs,
     IValidator<CreateEmpresaRequest> createValidator,
     IValidator<UpdateEmpresaRequest> updateValidator) : ControllerBase
 {
+    [HttpGet("lookup-ruc/{ruc}")]
+    [RequirePermission(Permissions.Empresas.Crear)]
+    public async Task<IActionResult> LookupRuc(string ruc, CancellationToken ct)
+    {
+        var (data, error) = await rucLookupClient.LookupAsync(ruc, ct);
+        if (data is null)
+            return NotFound(new { error = error ?? "No se encontró información para el RUC ingresado." });
+
+        return Ok(data);
+    }
     [HttpGet]
     [RequirePermission(Permissions.Empresas.Ver)]
     public async Task<IActionResult> GetAll([FromQuery] string? search, CancellationToken ct)

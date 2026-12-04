@@ -1,0 +1,29 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY RiqsiySunat.slnx ./
+COPY src/Backend/RiqsiySunat.Domain/RiqsiySunat.Domain.csproj src/Backend/RiqsiySunat.Domain/
+COPY src/Backend/RiqsiySunat.Contracts/RiqsiySunat.Contracts.csproj src/Backend/RiqsiySunat.Contracts/
+COPY src/Backend/RiqsiySunat.Application/RiqsiySunat.Application.csproj src/Backend/RiqsiySunat.Application/
+COPY src/Backend/RiqsiySunat.Infrastructure/RiqsiySunat.Infrastructure.csproj src/Backend/RiqsiySunat.Infrastructure/
+COPY src/Backend/RiqsiySunat.Api/RiqsiySunat.Api.csproj src/Backend/RiqsiySunat.Api/
+
+RUN dotnet restore src/Backend/RiqsiySunat.Api/RiqsiySunat.Api.csproj
+
+COPY src/Backend/ src/Backend/
+RUN dotnet publish src/Backend/RiqsiySunat.Api/RiqsiySunat.Api.csproj -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+RUN adduser --disabled-password --gecos "" appuser && mkdir -p /data/storage && chown -R appuser:appuser /data/storage
+COPY --from=build /app/publish ./
+USER appuser
+
+ENV ASPNETCORE_URLS=http://+:8080
+ENV Storage__LocalPath=/data/storage
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -f http://localhost:8080/health || exit 1
+
+ENTRYPOINT ["dotnet", "RiqsiySunat.Api.dll"]

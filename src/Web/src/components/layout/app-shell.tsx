@@ -59,7 +59,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/comprobantes", label: "Comprobantes", icon: FileCheck2, ready: true },
   { href: "/dashboard/xml-pdf", label: "XML a PDF", icon: FileText, ready: true },
   { href: "/dashboard/buzon", label: "Buzón SOL", icon: Inbox, ready: true },
-  { href: "/dashboard/spot", label: "SPOT SUNAT", icon: Landmark, ready: false },
+  { href: "/dashboard/spot", label: "SPOT SUNAT", icon: Landmark, ready: true },
   { href: "/dashboard/tareas", label: "Tareas programadas", icon: CalendarClock, ready: true },
 ];
 
@@ -217,6 +217,26 @@ export function AppShell({ children }: AppShellProps) {
                 </Link>
               );
             })}
+
+            {profile?.isPlatformAdmin && (
+              <div className="mt-4 border-t border-gray-100 pt-4">
+                <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                  Plataforma
+                </div>
+                <Link
+                  href="/superadmin"
+                  className={cn(
+                    "flex min-h-[40px] items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition",
+                    pathname === "/superadmin"
+                      ? "bg-gray-900 text-white"
+                      : "text-gray-700 hover:bg-gray-100/80 hover:text-gray-900"
+                  )}
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  Gobierno SaaS
+                </Link>
+              </div>
+            )}
           </nav>
 
           <div className="border-t border-gray-100 pt-4">

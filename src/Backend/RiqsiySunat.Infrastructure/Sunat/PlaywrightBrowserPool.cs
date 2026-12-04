@@ -1,12 +1,13 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Playwright;
+using RiqsiySunat.Application.Common.Interfaces;
 
 namespace RiqsiySunat.Infrastructure.Sunat;
 
 /// <summary>
 /// Pool acotado de contextos Chromium con reciclaje periódico para evitar fugas de RAM (OOM)
-/// y soporte opcional de Proxy ISP Perú.
+/// y soporte Sticky Proxy ISP Perú por RUC.
 /// </summary>
 public sealed class PlaywrightBrowserPool : IAsyncDisposable
 {
@@ -16,39 +17,45 @@ public sealed class PlaywrightBrowserPool : IAsyncDisposable
     private readonly SemaphoreSlim _slotSemaphore;
     private readonly SemaphoreSlim _browserInitLock = new(1, 1);
     private readonly bool _headless;
-    private readonly Proxy? _proxy;
+    private readonly IStickyProxyResolver _proxyResolver;
     private readonly ILogger<PlaywrightBrowserPool> _logger;
 
     private IPlaywright? _playwright;
     private IBrowser? _browser;
     private int _contextsServed;
 
-    public PlaywrightBrowserPool(IConfiguration configuration, ILogger<PlaywrightBrowserPool> logger)
+    public PlaywrightBrowserPool(
+        IConfiguration configuration,
+        IStickyProxyResolver proxyResolver,
+        ILogger<PlaywrightBrowserPool> logger)
     {
+        _proxyResolver = proxyResolver;
         _logger = logger;
         var maxConcurrent = int.TryParse(configuration["Sunat:MaxConcurrentBrowsers"], out var max) ? max : 3;
         _slotSemaphore = new SemaphoreSlim(Math.Clamp(maxConcurrent, 1, 8));
         _headless = !bool.TryParse(configuration["Sunat:Headless"], out var hl) || hl;
-
-        var proxyServer = configuration["Sunat:ProxyServer"];
-        if (!string.IsNullOrWhiteSpace(proxyServer))
-        {
-            _proxy = new Proxy
-            {
-                Server = proxyServer,
-                Username = configuration["Sunat:ProxyUsername"],
-                Password = configuration["Sunat:ProxyPassword"]
-            };
-        }
     }
 
-    public async Task<T> ExecuteWithContextAsync<T>(Func<IBrowserContext, Task<T>> action, CancellationToken ct = default)
+    public Task<T> ExecuteWithContextAsync<T>(Func<IBrowserContext, Task<T>> action, CancellationToken ct = default)
+        => ExecuteWithContextAsync(action, stickyRuc: null, ct);
+
+    public async Task<T> ExecuteWithContextAsync<T>(Func<IBrowserContext, Task<T>> action, string? stickyRuc, CancellationToken ct = default)
     {
         await _slotSemaphore.WaitAsync(ct);
         IBrowserContext? context = null;
         try
         {
             var browser = await EnsureBrowserAsync(ct);
+            var resolvedProxy = _proxyResolver.ResolveForRuc(stickyRuc);
+            Proxy? pwProxy = resolvedProxy is null
+                ? null
+                : new Proxy
+                {
+                    Server = resolvedProxy.Server,
+                    Username = resolvedProxy.Username,
+                    Password = resolvedProxy.Password
+                };
+
             context = await browser.NewContextAsync(new BrowserNewContextOptions
             {
                 UserAgent = UserAgent,
@@ -57,7 +64,7 @@ public sealed class PlaywrightBrowserPool : IAsyncDisposable
                 TimezoneId = "America/Lima",
                 BypassCSP = true,
                 IgnoreHTTPSErrors = true,
-                Proxy = _proxy
+                Proxy = pwProxy
             });
 
             return await action(context);

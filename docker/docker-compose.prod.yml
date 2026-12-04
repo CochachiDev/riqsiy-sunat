@@ -1,0 +1,97 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-riqsiy_sunat}
+      POSTGRES_USER: ${POSTGRES_USER:-riqsiy_sunat_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-riqsiy_sunat_user} -d ${POSTGRES_DB:-riqsiy_sunat}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-riqsiy_sunat};Username=${POSTGRES_USER:-riqsiy_sunat_user};Password=${POSTGRES_PASSWORD}
+      Redis__ConnectionString: redis:6379
+      Jwt__Secret: ${JWT_SECRET:?JWT_SECRET is required}
+      Vault__MasterKey: ${VAULT_MASTER_KEY:?VAULT_MASTER_KEY is required}
+      AllowedOrigins__0: ${FRONTEND_URL:?FRONTEND_URL is required}
+      Sunat__ProxyPool: ${SUNAT_PROXY_POOL:-}
+      Storage__LocalPath: /data/storage
+    volumes:
+      - shared_storage:/data/storage
+    ports:
+      - "5100:8080"
+
+  worker:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DOTNET_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-riqsiy_sunat};Username=${POSTGRES_USER:-riqsiy_sunat_user};Password=${POSTGRES_PASSWORD}
+      Redis__ConnectionString: redis:6379
+      Jwt__Secret: ${JWT_SECRET}
+      Vault__MasterKey: ${VAULT_MASTER_KEY}
+      Sunat__ProxyPool: ${SUNAT_PROXY_POOL:-}
+      Sunat__MaxConcurrentBrowsers: ${SUNAT_MAX_BROWSERS:-3}
+      Notifications__Smtp__Host: ${SMTP_HOST:-}
+      Notifications__Smtp__Port: ${SMTP_PORT:-587}
+      Notifications__Smtp__Username: ${SMTP_USER:-}
+      Notifications__Smtp__Password: ${SMTP_PASS:-}
+      Notifications__Smtp__From: ${SMTP_FROM:-}
+      Notifications__WhatsApp__WebhookUrl: ${WHATSAPP_WEBHOOK_URL:-}
+      Notifications__WhatsApp__ApiKey: ${WHATSAPP_API_KEY:-}
+      Storage__LocalPath: /data/storage
+    volumes:
+      - shared_storage:/data/storage
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:?PUBLIC_API_URL is required}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3002:3000"
+
+volumes:
+  pg_data:
+  redis_data:
+  shared_storage:

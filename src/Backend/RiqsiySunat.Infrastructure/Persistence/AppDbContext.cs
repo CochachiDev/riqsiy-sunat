@@ -33,6 +33,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<CpeArchivo> CpeArchivos => Set<CpeArchivo>();
     public DbSet<BuzonMensaje> BuzonMensajes => Set<BuzonMensaje>();
     public DbSet<TareaProgramada> TareasProgramadas => Set<TareaProgramada>();
+    public DbSet<SpotConsulta> SpotConsultas => Set<SpotConsulta>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -261,6 +262,18 @@ public class AppDbContext : DbContext, IAppDbContext
             b.HasIndex(t => new { t.TenantId, t.EmpresaId, t.Activa });
             b.HasIndex(t => t.HangfireJobId).IsUnique();
             b.HasOne(t => t.Empresa).WithMany().HasForeignKey(t => t.EmpresaId).OnDelete(DeleteBehavior.Cascade);
+            b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<SpotConsulta>(b =>
+        {
+            b.HasKey(s => s.Id);
+            b.Property(s => s.RolContribuyente).HasMaxLength(20).IsRequired();
+            b.Property(s => s.MontoTotal).HasPrecision(18, 2);
+            b.Property(s => s.MensajeError).HasMaxLength(500);
+            b.Property(s => s.DatosJson).HasColumnType("jsonb").IsRequired();
+            b.HasIndex(s => new { s.TenantId, s.EmpresaId, s.TipoSpot, s.CreatedAt });
+            b.HasOne(s => s.Empresa).WithMany().HasForeignKey(s => s.EmpresaId).OnDelete(DeleteBehavior.Cascade);
             b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
         });
     }

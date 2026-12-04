@@ -143,7 +143,7 @@ public class BuzonSolClient : IBuzonSolClient
                     rucClean, notiMessages.Count, menMessages.Count, enriched.Count);
 
                 return new BuzonSyncResult(true, enriched, null);
-        }, ct);
+        }, rucEmpresa, ct);
     }
 
     public async Task<(byte[]? Bytes, string? FileName, string? Error)> DescargarAdjuntoAsync(

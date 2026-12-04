@@ -855,6 +855,77 @@ namespace RiqsiySunat.Infrastructure.Persistence.Migrations
                     b.ToTable("SirePropuestas");
                 });
 
+            modelBuilder.Entity("RiqsiySunat.Domain.Entities.SpotConsulta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConsultadoUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DatosJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("FechaFin")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("FechaInicio")
+                        .HasColumnType("date");
+
+                    b.Property<string>("MensajeError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal>("MontoTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("RolContribuyente")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TipoSpot")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TotalRegistros")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TotalVentanas")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId");
+
+                    b.HasIndex("TenantId", "EmpresaId", "TipoSpot", "CreatedAt");
+
+                    b.ToTable("SpotConsultas");
+                });
+
             modelBuilder.Entity("RiqsiySunat.Domain.Entities.TareaProgramada", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1246,6 +1317,17 @@ namespace RiqsiySunat.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("RiqsiySunat.Domain.Entities.SirePropuesta", b =>
+                {
+                    b.HasOne("RiqsiySunat.Domain.Entities.Empresa", "Empresa")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Empresa");
+                });
+
+            modelBuilder.Entity("RiqsiySunat.Domain.Entities.SpotConsulta", b =>
                 {
                     b.HasOne("RiqsiySunat.Domain.Entities.Empresa", "Empresa")
                         .WithMany()

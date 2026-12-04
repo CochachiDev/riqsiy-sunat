@@ -55,3 +55,10 @@ public record CreditoMovimientoDto(
     string Modulo,
     string Descripcion,
     DateTime CreatedAt);
+
+public record RucLookupDto(
+    string Ruc,
+    string RazonSocial,
+    string? Estado,
+    string? Condicion,
+    string? TipoContribuyente);

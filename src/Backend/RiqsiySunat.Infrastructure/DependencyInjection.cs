@@ -42,7 +42,9 @@ public static class DependencyInjection
         services.AddScoped<ITenantFeatureGuard, TenantFeatureGuard>();
         services.AddScoped<ICreditLedgerService, CreditLedgerService>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
-        services.AddSingleton<IExcelReportService, ExcelReportService>();
+        services.AddSingleton<ExcelReportService>();
+        services.AddSingleton<IExcelReportService>(sp => sp.GetRequiredService<ExcelReportService>());
+        services.AddSingleton<RiqsiySunat.Application.Spot.ISpotExcelExporter>(sp => sp.GetRequiredService<ExcelReportService>());
         services.AddSingleton<IUblXmlToPdfConverter, UblXmlToPdfConverter>();
         services.AddHostedService<RefreshTokenCleanupService>();
 
@@ -53,7 +55,8 @@ public static class DependencyInjection
             client.DefaultRequestHeaders.Add("User-Agent", "RiqsiySunat-SaaS/1.0");
         });
 
-        // Motor SUNAT: Pool Playwright + Token Broker Redis + Publicador de Progreso + APIs Oficiales + API Interna CPE
+        // Motor SUNAT: Sticky Proxy ISP + Pool Playwright + Token Broker Redis + APIs Oficiales + APIs Internas
+        services.AddSingleton<IStickyProxyResolver, StickyProxyResolver>();
         services.AddSingleton<PlaywrightBrowserPool>();
         services.AddSingleton<ISunatAutomationEngine, PlaywrightSunatEngine>();
         services.AddSingleton<ISunatTokenBroker, RedisTokenBroker>();
@@ -63,7 +66,9 @@ public static class DependencyInjection
         services.AddSingleton<IValidacionCpeApiClient, ValidacionCpeApiClient>();
         services.AddSingleton<IApiCpeDownloader, ApiCpeDownloader>();
         services.AddSingleton<IBuzonSolClient, BuzonSolClient>();
+        services.AddSingleton<ISpotClient, SpotClient>();
         services.AddSingleton<INotificationSender, NotificationSender>();
+        services.AddSingleton<IRucLookupClient, MicrosigRucLookupClient>();
 
         var redisConn = configuration["Redis:ConnectionString"]
             ?? throw new InvalidOperationException("Redis:ConnectionString is not configured.");

@@ -1,0 +1,35 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY RiqsiySunat.slnx ./
+COPY src/Backend/RiqsiySunat.Domain/RiqsiySunat.Domain.csproj src/Backend/RiqsiySunat.Domain/
+COPY src/Backend/RiqsiySunat.Contracts/RiqsiySunat.Contracts.csproj src/Backend/RiqsiySunat.Contracts/
+COPY src/Backend/RiqsiySunat.Application/RiqsiySunat.Application.csproj src/Backend/RiqsiySunat.Application/
+COPY src/Backend/RiqsiySunat.Infrastructure/RiqsiySunat.Infrastructure.csproj src/Backend/RiqsiySunat.Infrastructure/
+COPY src/Backend/RiqsiySunat.Worker/RiqsiySunat.Worker.csproj src/Backend/RiqsiySunat.Worker/
+
+RUN dotnet restore src/Backend/RiqsiySunat.Worker/RiqsiySunat.Worker.csproj
+
+COPY src/Backend/ src/Backend/
+RUN dotnet publish src/Backend/RiqsiySunat.Worker/RiqsiySunat.Worker.csproj -c Release -o /app/publish --no-restore
+
+# Imagen runtime con dependencias Chromium/Playwright y fuentes para QuestPDF
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 \
+    libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 libpango-1.0-0 \
+    libcairo2 fonts-liberation fonts-dejavu-core ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=build /app/publish ./
+RUN pwsh /app/playwright.ps1 install chromium || (chmod +x /app/.playwright/node/linux-x64/node && /app/.playwright/node/linux-x64/node /app/.playwright/package/cli.js install chromium)
+
+RUN adduser --disabled-password --gecos "" appuser && mkdir -p /data/storage && chown -R appuser:appuser /data/storage /app
+USER appuser
+
+ENV Storage__LocalPath=/data/storage
+ENV Sunat__Headless=true
+
+ENTRYPOINT ["dotnet", "RiqsiySunat.Worker.dll"]

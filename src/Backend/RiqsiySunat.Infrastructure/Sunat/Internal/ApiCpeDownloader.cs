@@ -36,18 +36,18 @@ public sealed class ApiCpeDownloader : IApiCpeDownloader, IDisposable
     }
 
     private readonly ISunatTokenBroker _tokenBroker;
-    private readonly IConfiguration _configuration;
+    private readonly IStickyProxyResolver _proxyResolver;
     private readonly ILogger<ApiCpeDownloader> _logger;
     private readonly ResiliencePipeline<HttpResponseMessage> _retryPipeline;
     private readonly ConcurrentDictionary<string, CachedSessionClient> _clients = new();
 
     public ApiCpeDownloader(
         ISunatTokenBroker tokenBroker,
-        IConfiguration configuration,
+        IStickyProxyResolver proxyResolver,
         ILogger<ApiCpeDownloader> logger)
     {
         _tokenBroker = tokenBroker;
-        _configuration = configuration;
+        _proxyResolver = proxyResolver;
         _logger = logger;
 
         // Reintentar ÚNICAMENTE 1 vez errores transitorios HTTP 5xx/429 (NUNCA reintentar TaskCanceledException/Timeout)
@@ -465,14 +465,12 @@ public sealed class ApiCpeDownloader : IApiCpeDownloader, IDisposable
             PooledConnectionLifetime = TimeSpan.FromMinutes(10)
         };
 
-        var proxyServer = _configuration["Sunat:ProxyServer"];
-        if (!string.IsNullOrWhiteSpace(proxyServer))
+        var resolvedProxy = _proxyResolver.ResolveForRuc(session.Ruc);
+        if (resolvedProxy is not null)
         {
-            var webProxy = new WebProxy(proxyServer);
-            var proxyUser = _configuration["Sunat:ProxyUsername"];
-            var proxyPass = _configuration["Sunat:ProxyPassword"];
-            if (!string.IsNullOrWhiteSpace(proxyUser))
-                webProxy.Credentials = new NetworkCredential(proxyUser, proxyPass);
+            var webProxy = new WebProxy(resolvedProxy.Server);
+            if (!string.IsNullOrWhiteSpace(resolvedProxy.Username))
+                webProxy.Credentials = new NetworkCredential(resolvedProxy.Username, resolvedProxy.Password);
             handler.Proxy = webProxy;
             handler.UseProxy = true;
         }

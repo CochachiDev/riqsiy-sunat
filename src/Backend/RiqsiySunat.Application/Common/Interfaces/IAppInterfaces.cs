@@ -23,6 +23,7 @@ public interface IAppDbContext
     DbSet<CpeArchivo> CpeArchivos { get; }
     DbSet<BuzonMensaje> BuzonMensajes { get; }
     DbSet<TareaProgramada> TareasProgramadas { get; }
+    DbSet<SpotConsulta> SpotConsultas { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

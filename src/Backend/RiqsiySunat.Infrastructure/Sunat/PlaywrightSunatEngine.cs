@@ -122,7 +122,7 @@ public class PlaywrightSunatEngine : ISunatAutomationEngine
             {
                 page.Request -= OnRequest;
             }
-        }, ct);
+        }, ruc, ct);
     }
 
     public Task<SunatApiCredentialsResult> HarvestApiCredentialsAsync(

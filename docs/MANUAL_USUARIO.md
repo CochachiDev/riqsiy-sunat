@@ -216,3 +216,25 @@ Automatiza la revisión periódica de SUNAT en hora oficial de Perú (`America/L
 3. Elige una frecuencia predefinida (*Lunes a viernes · 8:00 AM*, *Todos los días · 8:00 AM*, *Cada 6 horas*, etc.) o un horario personalizado.
 4. Selecciona el canal de aviso (**Correo electrónico**, **WhatsApp** o solo registro en el panel).
 5. Usa el interruptor para pausar o reactivar la tarea en cualquier momento, o pulsa **Ejecutar ahora** para probarla al instante.
+
+
+---
+
+## 9. Módulo SPOT SUNAT (`/dashboard/spot`)
+
+Permite consultar **Detracciones**, **Percepciones** y **Retenciones** de SUNAT aunque el rango de fechas supere un mes.
+
+### Cómo usarlo
+1. Selecciona la empresa activa en el selector superior.
+2. Elige el tipo de operación (**Detracciones**, **Percepciones** o **Retenciones**), tu rol (**Proveedor / Sujeto** o **Adquirente / Agente**) y el rango de fechas (hasta 24 meses).
+3. Pulsa **Consultar SPOT**. El sistema divide automáticamente el rango en ventanas mensuales, consulta en paralelo (máx. 2 por RUC), elimina duplicados y muestra el monto consolidado.
+4. Usa el buscador interno o haz clic en **Exportar Excel** para descargar el reporte completo en `.xlsx`.
+
+---
+
+## 10. Nivel 1 — Gobierno SaaS (`/superadmin`)
+
+Disponible exclusivamente para usuarios administradores de la plataforma (`IsPlatformAdmin = true`):
+- Visión global de estudios contables registrados, empresas gestionadas y créditos circulantes.
+- **Plan y módulos:** permite cambiar el plan (`Starter`, `Pro`, `Enterprise`), activar/suspender un estudio y habilitar o deshabilitar módulos (`SIRE`, `Comprobantes`, `Buzón SOL`, `SPOT`).
+- **Ajustar créditos:** recarga o descuenta créditos registrando el motivo obligatorio en el historial contable de movimientos (`CreditoMovimientos`).

@@ -22,6 +22,7 @@ import { createSunatProgressConnection } from "@/lib/sunat-hub";
 import type {
   CreateEmpresaPayload,
   Empresa,
+  RucLookupResult,
   SunatJobEnqueuedResponse,
   SunatJobProgressEvent,
   UpdateEmpresaPayload,
@@ -46,6 +47,9 @@ function EmpresasContent() {
   const [formError, setFormError] = useState<string | null>(null);
   const [ruc, setRuc] = useState("");
   const [razonSocial, setRazonSocial] = useState("");
+  const [lookingUpRuc, setLookingUpRuc] = useState(false);
+  const [rucLookupInfo, setRucLookupInfo] = useState<{ text: string; tone: "ok" | "muted" } | null>(null);
+  const lastLookedUpRucRef = useRef<string>("");
   const [correo, setCorreo] = useState("");
   const [usuarioSol, setUsuarioSol] = useState("");
   const [claveSol, setClaveSol] = useState("");
@@ -116,6 +120,9 @@ function EmpresasContent() {
     setEditingEmpresa(null);
     setRuc("");
     setRazonSocial("");
+    setLookingUpRuc(false);
+    setRucLookupInfo(null);
+    lastLookedUpRucRef.current = "";
     setCorreo("");
     setUsuarioSol("");
     setClaveSol("");
@@ -131,6 +138,9 @@ function EmpresasContent() {
     setEditingEmpresa(emp);
     setRuc(emp.ruc);
     setRazonSocial(emp.razonSocial);
+    setLookingUpRuc(false);
+    setRucLookupInfo(null);
+    lastLookedUpRucRef.current = emp.ruc;
     setCorreo(emp.correoNotificacion ?? "");
     setUsuarioSol("");
     setClaveSol("");
@@ -141,6 +151,43 @@ function EmpresasContent() {
     setFormError(null);
     setShowModal(true);
   }
+
+  const lookupRucData = useCallback(async (targetRuc: string) => {
+    const clean = targetRuc.replace(/\D/g, "");
+    if (clean.length !== 11) return;
+
+    lastLookedUpRucRef.current = clean;
+    setLookingUpRuc(true);
+    setRucLookupInfo(null);
+    try {
+      const data = await apiRequest<RucLookupResult>(`/api/v1/empresas/lookup-ruc/${clean}`);
+      if (data?.razonSocial) {
+        setRazonSocial(data.razonSocial);
+        const badges = [data.estado, data.condicion].filter(Boolean).join(" · ");
+        setRucLookupInfo({
+          text: badges ? `Razón social completada (${badges})` : "Razón social completada automáticamente",
+          tone: "ok",
+        });
+      }
+    } catch (err) {
+      setRucLookupInfo({
+        text: err instanceof ApiError ? err.message : "No se encontró razón social. Puedes ingresarla manualmente.",
+        tone: "muted",
+      });
+    } finally {
+      setLookingUpRuc(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!showModal || editingEmpresa) return;
+    if (ruc.length === 11 && lastLookedUpRucRef.current !== ruc) {
+      void lookupRucData(ruc);
+    } else if (ruc.length < 11) {
+      setRucLookupInfo(null);
+      lastLookedUpRucRef.current = "";
+    }
+  }, [showModal, editingEmpresa, ruc, lookupRucData]);
 
   async function handleSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -554,16 +601,34 @@ function EmpresasContent() {
                   <label htmlFor="ruc" className="mb-1 block text-xs font-medium text-gray-700">
                     RUC (11 dígitos)
                   </label>
-                  <input
-                    id="ruc"
-                    required
-                    disabled={Boolean(editingEmpresa)}
-                    maxLength={11}
-                    value={ruc}
-                    onChange={(e) => setRuc(e.target.value.replace(/\D/g, ""))}
-                    placeholder="20607652105"
-                    className="min-h-[42px] w-full rounded-xl border border-gray-200 px-3.5 text-sm tabular-nums outline-none focus:border-blue-600 disabled:bg-gray-50 disabled:text-gray-500"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="ruc"
+                      required
+                      disabled={Boolean(editingEmpresa)}
+                      maxLength={11}
+                      value={ruc}
+                      onChange={(e) => setRuc(e.target.value.replace(/\D/g, ""))}
+                      placeholder="20607652105"
+                      className="min-h-[42px] w-full rounded-xl border border-gray-200 px-3.5 text-sm tabular-nums outline-none focus:border-blue-600 disabled:bg-gray-50 disabled:text-gray-500"
+                    />
+                    {!editingEmpresa && (
+                      <button
+                        type="button"
+                        disabled={ruc.length !== 11 || lookingUpRuc}
+                        onClick={() => void lookupRucData(ruc)}
+                        title="Buscar razón social por RUC"
+                        aria-label="Buscar razón social por RUC"
+                        className="inline-flex min-h-[42px] min-w-[42px] shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-50 hover:text-gray-900 disabled:opacity-40"
+                      >
+                        {lookingUpRuc ? (
+                          <RefreshCw className="h-4 w-4 animate-spin text-blue-600" />
+                        ) : (
+                          <Search className="h-4 w-4" />
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="correo" className="mb-1 block text-xs font-medium text-gray-700">
@@ -581,9 +646,16 @@ function EmpresasContent() {
               </div>
 
               <div>
-                <label htmlFor="razonSocial" className="mb-1 block text-xs font-medium text-gray-700">
-                  Razón social
-                </label>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label htmlFor="razonSocial" className="text-xs font-medium text-gray-700">
+                    Razón social
+                  </label>
+                  {lookingUpRuc && (
+                    <span className="text-[11px] font-medium text-blue-600">
+                      Consultando razón social...
+                    </span>
+                  )}
+                </div>
                 <input
                   id="razonSocial"
                   required
@@ -592,6 +664,17 @@ function EmpresasContent() {
                   placeholder="MI EMPRESA S.A.C."
                   className="min-h-[42px] w-full rounded-xl border border-gray-200 px-3.5 text-sm outline-none focus:border-blue-600"
                 />
+                {rucLookupInfo && (
+                  <p
+                    className={
+                      rucLookupInfo.tone === "ok"
+                        ? "mt-1 text-xs font-medium text-emerald-700"
+                        : "mt-1 text-xs text-gray-500"
+                    }
+                  >
+                    {rucLookupInfo.text}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2">
