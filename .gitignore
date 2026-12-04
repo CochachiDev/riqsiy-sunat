@@ -22,3 +22,6 @@ appsettings.Development.local.json
 sunat_session_cache.json
 downloads/
 *.png
+!src/Web/public/*.png
+!src/Web/src/app/icon.png
+!src/Web/src/app/apple-icon.png

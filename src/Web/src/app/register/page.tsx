@@ -1,9 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ShieldCheck } from "lucide-react";
 import { ApiError, apiRequest, setAccessToken } from "@/lib/api-client";
 import type { AuthResponse } from "@/lib/types";
 
@@ -51,9 +51,14 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] px-4 py-12">
       <div className="w-full max-w-lg rounded-2xl border border-gray-200/80 bg-white p-8 shadow-sm">
         <div className="mb-7 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+          <Image
+            src="/riqsiy-logo.png"
+            alt="RIQSIY SUNAT"
+            width={40}
+            height={40}
+            priority
+            className="h-10 w-10 shrink-0 object-contain"
+          />
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-gray-900">Crear cuenta</h1>
             <p className="text-sm text-gray-500">Prueba gratuita por 15 días · 3 empresas · 100 créditos incluidos</p>

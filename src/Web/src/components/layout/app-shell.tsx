@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -176,9 +177,14 @@ export function AppShell({ children }: AppShellProps) {
       <div className="flex min-h-screen bg-[#FAFAFA]">
         <aside className="hidden w-64 shrink-0 flex-col border-r border-gray-200/80 bg-white px-4 py-5 md:flex">
           <div className="flex items-center gap-2.5 px-2 pb-6">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
+            <Image
+              src="/riqsiy-logo.png"
+              alt="RIQSIY SUNAT"
+              width={36}
+              height={36}
+              priority
+              className="h-9 w-9 shrink-0 object-contain"
+            />
             <div>
               <div className="text-sm font-semibold tracking-tight text-gray-900">RIQSIY SUNAT</div>
               <div className="text-xs text-gray-500">Gestión Tributaria</div>
