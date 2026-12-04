@@ -1,9 +1,19 @@
 using Hangfire;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using RiqsiySunat.Application;
 using RiqsiySunat.Infrastructure;
 using Serilog;
 
-var builder = Host.CreateApplicationBuilder(args);
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+{
+    Args = args,
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null
+});
+
+builder.Services.AddWindowsService(options =>
+{
+    options.ServiceName = "RiqsiySunatWorker";
+});
 
 builder.Services.AddSerilog(lc => lc
     .MinimumLevel.Information()

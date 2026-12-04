@@ -2,8 +2,10 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.IdentityModel.Tokens;
 using RiqsiySunat.Api.Hubs;
 using RiqsiySunat.Api.Middlewares;
@@ -14,12 +16,30 @@ using RiqsiySunat.Infrastructure;
 using RiqsiySunat.Infrastructure.Persistence;
 using Serilog;
 
-var builder = WebApplication.CreateBuilder(args);
+var webAppOptions = new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : default
+};
+
+var builder = WebApplication.CreateBuilder(webAppOptions);
+
+builder.Host.UseWindowsService(options =>
+{
+    options.ServiceName = "RiqsiySunatApi";
+});
 
 builder.Host.UseSerilog((ctx, lc) => lc
     .ReadFrom.Configuration(ctx.Configuration)
     .Enrich.FromLogContext()
     .WriteTo.Console());
+
+// Confianza estricta en reverse proxy local (IIS ARR en 127.0.0.1 / ::1)
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 2;
+});
 
 // Validación Fail-Fast de secretos obligatorios (Regla 1)
 var jwtSecret = builder.Configuration["Jwt:Secret"]
@@ -137,6 +157,7 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 // Orden obligatorio de middlewares
+app.UseForwardedHeaders();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (!app.Environment.IsDevelopment())
