@@ -34,6 +34,10 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<BuzonMensaje> BuzonMensajes => Set<BuzonMensaje>();
     public DbSet<TareaProgramada> TareasProgramadas => Set<TareaProgramada>();
     public DbSet<SpotConsulta> SpotConsultas => Set<SpotConsulta>();
+    public DbSet<PlanSuscripcion> PlanesSuscripcion => Set<PlanSuscripcion>();
+    public DbSet<SuscripcionPago> SuscripcionPagos => Set<SuscripcionPago>();
+    public DbSet<PlataformaConfig> PlataformaConfigs => Set<PlataformaConfig>();
+    public DbSet<TrialRucRegistro> TrialRucRegistros => Set<TrialRucRegistro>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -275,6 +279,45 @@ public class AppDbContext : DbContext, IAppDbContext
             b.HasIndex(s => new { s.TenantId, s.EmpresaId, s.TipoSpot, s.CreatedAt });
             b.HasOne(s => s.Empresa).WithMany().HasForeignKey(s => s.EmpresaId).OnDelete(DeleteBehavior.Cascade);
             b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<PlanSuscripcion>(b =>
+        {
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Codigo).HasMaxLength(40).IsRequired();
+            b.Property(p => p.Nombre).HasMaxLength(100).IsRequired();
+            b.Property(p => p.Descripcion).HasMaxLength(300).IsRequired();
+            b.Property(p => p.PrecioMensualSoles).HasPrecision(10, 2);
+            b.Property(p => p.FeatureFlagsJson).HasColumnType("jsonb").IsRequired();
+            b.HasIndex(p => p.Codigo).IsUnique();
+        });
+
+        modelBuilder.Entity<SuscripcionPago>(b =>
+        {
+            b.HasKey(p => p.Id);
+            b.Property(p => p.PlanCodigo).HasMaxLength(40).IsRequired();
+            b.Property(p => p.MontoSoles).HasPrecision(10, 2);
+            b.Property(p => p.MetodoPago).HasMaxLength(40).IsRequired();
+            b.Property(p => p.ReferenciaOperacion).HasMaxLength(120);
+            b.Property(p => p.Notas).HasMaxLength(300);
+            b.HasIndex(p => new { p.TenantId, p.CreatedAt });
+            b.HasOne(p => p.Tenant).WithMany().HasForeignKey(p => p.TenantId).OnDelete(DeleteBehavior.Cascade);
+            b.HasQueryFilter(e => _tenantContext.TenantId == null || e.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<PlataformaConfig>(b =>
+        {
+            b.HasKey(c => c.Id);
+            b.Property(c => c.WhatsappVentas).HasMaxLength(40).IsRequired();
+            b.Property(c => c.NombreContactoVentas).HasMaxLength(100).IsRequired();
+            b.Property(c => c.InstruccionesPago).HasMaxLength(600).IsRequired();
+        });
+
+        modelBuilder.Entity<TrialRucRegistro>(b =>
+        {
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Ruc).HasMaxLength(11).IsRequired();
+            b.HasIndex(r => r.Ruc).IsUnique();
         });
     }
 

@@ -28,22 +28,42 @@ public class SuperAdminService : ISuperAdminService
 
     public async Task<IReadOnlyList<TenantAdminDto>> ListTenantsAsync(CancellationToken ct = default)
     {
-        return await _db.Tenants
+        var taskCounts = await _db.TareasProgramadas
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .GroupBy(t => t.TenantId)
+            .Select(g => new { TenantId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.TenantId, x => x.Count, ct);
+
+        var rows = await _db.Tenants
             .IgnoreQueryFilters()
             .AsNoTracking()
             .OrderByDescending(t => t.CreatedAt)
-            .Select(t => new TenantAdminDto(
+            .Select(t => new
+            {
                 t.Id,
                 t.Nombre,
                 t.Slug,
                 t.PlanCodigo,
-                t.Estado.ToString(),
+                Estado = t.Estado.ToString(),
                 t.CreditosDisponibles,
                 t.FeatureFlagsJson,
-                t.Empresas.Count,
-                t.Usuarios.Count,
-                t.CreatedAt))
+                TotalEmpresas = t.Empresas.Count,
+                TotalUsuarios = t.Usuarios.Count,
+                t.CreatedAt,
+                t.MaxEmpresas,
+                t.MaxUsuarios,
+                t.MaxTareasProgramadas,
+                t.MaxComprobantesPorLote,
+                t.SubscriptionEndsAtUtc
+            })
             .ToListAsync(ct);
+
+        return rows.Select(t => new TenantAdminDto(
+            t.Id, t.Nombre, t.Slug, t.PlanCodigo, t.Estado, t.CreditosDisponibles, t.FeatureFlagsJson,
+            t.TotalEmpresas, t.TotalUsuarios, t.CreatedAt,
+            t.MaxEmpresas, t.MaxUsuarios, t.MaxTareasProgramadas, t.MaxComprobantesPorLote,
+            t.SubscriptionEndsAtUtc, taskCounts.GetValueOrDefault(t.Id, 0))).ToList();
     }
 
     public async Task<(TenantAdminDto? Data, string? Error)> UpdateTenantGovernanceAsync(
@@ -60,17 +80,37 @@ public class SuperAdminService : ISuperAdminService
         if (!Enum.TryParse<TenantStatus>(request.Estado, true, out var status))
             return (null, "Estado de estudio no válido.");
 
-        tenant.PlanCodigo = request.PlanCodigo.Trim().ToUpperInvariant();
+        var newPlanCode = request.PlanCodigo.Trim().ToUpperInvariant();
+        var planCatalog = await _db.PlanesSuscripcion
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Codigo == newPlanCode, ct);
+
+        var planChanged = !tenant.PlanCodigo.Equals(newPlanCode, StringComparison.OrdinalIgnoreCase);
+
+        tenant.PlanCodigo = newPlanCode;
         tenant.Estado = status;
-        tenant.FeatureFlagsJson = string.IsNullOrWhiteSpace(request.FeatureFlagsJson) ? tenant.FeatureFlagsJson : request.FeatureFlagsJson;
+        tenant.FeatureFlagsJson = string.IsNullOrWhiteSpace(request.FeatureFlagsJson)
+            ? (planChanged && planCatalog is not null ? planCatalog.FeatureFlagsJson : tenant.FeatureFlagsJson)
+            : request.FeatureFlagsJson;
+
+        tenant.MaxEmpresas = request.MaxEmpresas ?? (planChanged && planCatalog is not null ? planCatalog.MaxEmpresas : tenant.MaxEmpresas);
+        tenant.MaxUsuarios = request.MaxUsuarios ?? (planChanged && planCatalog is not null ? planCatalog.MaxUsuarios : tenant.MaxUsuarios);
+        tenant.MaxTareasProgramadas = request.MaxTareasProgramadas ?? (planChanged && planCatalog is not null ? planCatalog.MaxTareasProgramadas : tenant.MaxTareasProgramadas);
+        tenant.MaxComprobantesPorLote = request.MaxComprobantesPorLote ?? (planChanged && planCatalog is not null ? planCatalog.MaxComprobantesPorLote : tenant.MaxComprobantesPorLote);
+        if (request.SubscriptionEndsAtUtc.HasValue)
+            tenant.SubscriptionEndsAtUtc = DateTime.SpecifyKind(request.SubscriptionEndsAtUtc.Value, DateTimeKind.Utc);
         tenant.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);
-        await _audit.LogAsync("SUPERADMIN_UPDATE_TENANT", "Tenant", $"Plan={tenant.PlanCodigo}, Estado={tenant.Estado}", tenant.Id, _tenantContext.UserId, ct);
+        await _audit.LogAsync("SUPERADMIN_UPDATE_TENANT", "Tenant", $"Plan={tenant.PlanCodigo}, Estado={tenant.Estado}, MaxEmp={tenant.MaxEmpresas}", tenant.Id, _tenantContext.UserId, ct);
+
+        var totalTareas = await _db.TareasProgramadas.IgnoreQueryFilters().CountAsync(t => t.TenantId == tenant.Id, ct);
 
         return (new TenantAdminDto(
             tenant.Id, tenant.Nombre, tenant.Slug, tenant.PlanCodigo, tenant.Estado.ToString(),
-            tenant.CreditosDisponibles, tenant.FeatureFlagsJson, tenant.Empresas.Count, tenant.Usuarios.Count, tenant.CreatedAt), null);
+            tenant.CreditosDisponibles, tenant.FeatureFlagsJson, tenant.Empresas.Count, tenant.Usuarios.Count, tenant.CreatedAt,
+            tenant.MaxEmpresas, tenant.MaxUsuarios, tenant.MaxTareasProgramadas, tenant.MaxComprobantesPorLote,
+            tenant.SubscriptionEndsAtUtc, totalTareas), null);
     }
 
     public async Task<(TenantAdminDto? Data, string? Error)> AdjustCreditsAsync(

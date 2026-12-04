@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddSingleton<RiqsiySunat.Application.Spot.ISpotExcelExporter>(sp => sp.GetRequiredService<ExcelReportService>());
         services.AddSingleton<IUblXmlToPdfConverter, UblXmlToPdfConverter>();
         services.AddHostedService<RefreshTokenCleanupService>();
+        services.AddHostedService<SubscriptionExpiryService>();
 
         // Cliente HTTP para APIs oficiales SUNAT (OAuth2, SIRE, Validación CPE)
         services.AddHttpClient("SunatOfficial", client =>

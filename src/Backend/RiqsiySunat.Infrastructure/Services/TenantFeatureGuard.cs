@@ -31,15 +31,22 @@ public class TenantFeatureGuard : ITenantFeatureGuard
         if (tenant.Estado == TenantStatus.Suspended)
             return (false, "Tu estudio se encuentra suspendido. Contacta a soporte.");
 
+        if (tenant.Estado == TenantStatus.Expired ||
+            (tenant.SubscriptionEndsAtUtc.HasValue && tenant.SubscriptionEndsAtUtc.Value <= DateTime.UtcNow))
+            return (false, "Tu periodo de prueba o suscripción ha vencido. Activa un plan en la sección Mi Plan para seguir operando con SUNAT.");
+
         if (string.IsNullOrWhiteSpace(tenant.FeatureFlagsJson))
             return (true, null);
 
         try
         {
             using var doc = JsonDocument.Parse(tenant.FeatureFlagsJson);
-            if (doc.RootElement.TryGetProperty(moduleKey, out var prop) && prop.ValueKind == JsonValueKind.False)
+            foreach (var prop in doc.RootElement.EnumerateObject())
             {
-                return (false, "Este módulo no está habilitado en tu plan actual.");
+                if (prop.Name.Equals(moduleKey, StringComparison.OrdinalIgnoreCase) && prop.Value.ValueKind == JsonValueKind.False)
+                {
+                    return (false, "Este módulo no está incluido en tu plan actual. Puedes mejorarlo desde Mi Plan.");
+                }
             }
         }
         catch

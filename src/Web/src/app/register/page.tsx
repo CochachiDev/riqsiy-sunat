@@ -56,7 +56,7 @@ export default function RegisterPage() {
           </div>
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-gray-900">Crear cuenta</h1>
-            <p className="text-sm text-gray-500">Comienza con 1,000 créditos de prueba incluidos</p>
+            <p className="text-sm text-gray-500">Prueba gratuita por 15 días · 3 empresas · 100 créditos incluidos</p>
           </div>
         </div>
 

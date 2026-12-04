@@ -24,6 +24,10 @@ public interface IAppDbContext
     DbSet<BuzonMensaje> BuzonMensajes { get; }
     DbSet<TareaProgramada> TareasProgramadas { get; }
     DbSet<SpotConsulta> SpotConsultas { get; }
+    DbSet<PlanSuscripcion> PlanesSuscripcion { get; }
+    DbSet<SuscripcionPago> SuscripcionPagos { get; }
+    DbSet<PlataformaConfig> PlataformaConfigs { get; }
+    DbSet<TrialRucRegistro> TrialRucRegistros { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

@@ -95,11 +95,30 @@ public class TareasProgramadasService : ITareasProgramadasService
         var (allowed, modErr) = await _featureGuard.EnsureModuleEnabledAsync(moduleKey, ct);
         if (!allowed) return (null, modErr);
 
+        var tenantId = _tenantContext.TenantId.Value;
+        var tenant = await _db.Tenants
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == tenantId, ct);
+
+        if (tenant is not null)
+        {
+            if (tenant.MaxTareasProgramadas <= 0)
+            {
+                return (null, $"Tu plan actual ({tenant.PlanCodigo}) no incluye tareas programadas automáticas. Mejora tu plan en Mi Plan para automatizar revisiones.");
+            }
+
+            var currentTasks = await _db.TareasProgramadas.CountAsync(ct);
+            if (currentTasks >= tenant.MaxTareasProgramadas)
+            {
+                return (null, $"Has alcanzado el límite de {tenant.MaxTareasProgramadas} tarea(s) programada(s) de tu plan {tenant.PlanCodigo}. Mejora tu plan en Mi Plan.");
+            }
+        }
+
         var empresa = await _db.Empresas.FirstOrDefaultAsync(e => e.Id == request.EmpresaId, ct);
         if (empresa is null)
             return (null, "La empresa seleccionada no existe.");
 
-        var tenantId = _tenantContext.TenantId.Value;
         var tareaId = Guid.NewGuid();
         var hangfireJobId = $"tarea-{tenantId:N}-{tareaId:N}";
         var destino = ResolveDestino(canal, request.DestinoNotificacion, empresa.CorreoNotificacion);

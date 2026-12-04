@@ -33,4 +33,8 @@ public record UserProfileDto(
     string Email,
     bool IsPlatformAdmin,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Permisos);
+    IReadOnlyList<string> Permisos,
+    DateTime? SubscriptionEndsAtUtc = null,
+    int MaxEmpresas = 3,
+    int MaxTareasProgramadas = 0,
+    int MaxComprobantesPorLote = 20);

@@ -22,6 +22,13 @@ public class AuthService : IAuthService
 {
     private const int MaxFailedAttempts = 5;
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+    private static readonly HashSet<string> DisposableEmailDomains = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "yopmail.com", "yopmail.fr", "yopmail.net", "tempmail.com", "temp-mail.org", "temp-mail.io",
+        "guerrillamail.com", "guerrillamail.net", "guerrillamail.org", "sharklasers.com",
+        "mailinator.com", "10minutemail.com", "10minutemail.net", "trashmail.com", "trashmail.net",
+        "dispostable.com", "getnada.com", "mohmal.com", "fakeinbox.com", "maildrop.cc", "mintemail.com"
+    };
     private readonly IAppDbContext _db;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenGenerator _jwt;
@@ -50,6 +57,25 @@ public class AuthService : IAuthService
         RegisterTenantRequest request, string? ipAddress, CancellationToken ct = default)
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var atIdx = normalizedEmail.IndexOf('@');
+        if (atIdx > 0 && atIdx < normalizedEmail.Length - 1)
+        {
+            var domain = normalizedEmail[(atIdx + 1)..];
+            if (DisposableEmailDomains.Contains(domain))
+            {
+                return (null, "Por seguridad, usa un correo corporativo o personal permanente (no correos temporales).");
+            }
+        }
+
+        var platformCfg = await _db.PlataformaConfigs
+            .AsNoTracking()
+            .OrderBy(c => c.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+
+        if (platformCfg is not null && !platformCfg.RegistroPublicoHabilitado)
+        {
+            return (null, "El registro público está temporalmente pausado. Contáctanos para activar tu estudio.");
+        }
 
         var emailExists = await _db.Usuarios
             .IgnoreQueryFilters()
@@ -74,6 +100,19 @@ public class AuthService : IAuthService
             }
         }
 
+        // Leer cuotas del plan TRIAL desde catálogo en BD (defaults seguros: 15 días, 3 empresas, 100 créditos, 0 tareas, SPOT abierto)
+        var trialPlan = await _db.PlanesSuscripcion
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Codigo == "TRIAL", ct);
+
+        var diasTrial = platformCfg?.DiasTrial ?? trialPlan?.DuracionDias ?? 15;
+        var trialCredits = trialPlan?.CreditosMensuales ?? 100;
+        var trialMaxEmpresas = trialPlan?.MaxEmpresas ?? 3;
+        var trialMaxUsuarios = trialPlan?.MaxUsuarios ?? 1;
+        var trialMaxTareas = trialPlan?.MaxTareasProgramadas ?? 0;
+        var trialMaxLote = trialPlan?.MaxComprobantesPorLote ?? 20;
+        var trialFlags = trialPlan?.FeatureFlagsJson ?? "{\"sire\":true,\"comprobantes\":true,\"buzonSol\":true,\"spot\":true}";
+
         var slugBase = Regex.Replace(request.NombreEstudio.Trim().ToLowerInvariant(), @"[^a-z0-9]+", "-").Trim('-');
         if (string.IsNullOrWhiteSpace(slugBase)) slugBase = "estudio";
         var slug = $"{slugBase}-{Guid.NewGuid().ToString("N")[..6]}";
@@ -84,7 +123,13 @@ public class AuthService : IAuthService
             Slug = slug,
             PlanCodigo = "TRIAL",
             Estado = TenantStatus.Trial,
-            CreditosDisponibles = 1000
+            CreditosDisponibles = trialCredits,
+            MaxEmpresas = trialMaxEmpresas,
+            MaxUsuarios = trialMaxUsuarios,
+            MaxTareasProgramadas = trialMaxTareas,
+            MaxComprobantesPorLote = trialMaxLote,
+            SubscriptionEndsAtUtc = DateTime.UtcNow.AddDays(diasTrial),
+            FeatureFlagsJson = trialFlags
         };
         _db.Tenants.Add(tenant);
 
@@ -126,10 +171,10 @@ public class AuthService : IAuthService
         _db.CreditoMovimientos.Add(new CreditoMovimiento
         {
             TenantId = tenant.Id,
-            Cantidad = 1000,
-            SaldoResultante = 1000,
+            Cantidad = trialCredits,
+            SaldoResultante = trialCredits,
             Modulo = "Onboarding",
-            Descripcion = "Créditos iniciales de bienvenida (Plan Trial)"
+            Descripcion = $"Créditos iniciales de bienvenida (Prueba gratuita {diasTrial} días)"
         });
 
         var rawRefreshToken = _jwt.GenerateSecureRefreshToken();
@@ -154,7 +199,8 @@ public class AuthService : IAuthService
         var profile = new UserProfileDto(
             usuario.Id, tenant.Id, tenant.Nombre, tenant.PlanCodigo, tenant.Estado.ToString(),
             tenant.CreditosDisponibles, usuario.Nombres, usuario.Apellidos, usuario.Email,
-            usuario.IsPlatformAdmin, roles, perms);
+            usuario.IsPlatformAdmin, roles, perms,
+            tenant.SubscriptionEndsAtUtc, tenant.MaxEmpresas, tenant.MaxTareasProgramadas, tenant.MaxComprobantesPorLote);
 
         return (new AuthResponse(accessToken, rawRefreshToken, expiresAt, profile), null);
     }
@@ -238,7 +284,9 @@ public class AuthService : IAuthService
         var profile = new UserProfileDto(
             usuario.Id, usuario.TenantId, usuario.Tenant.Nombre, usuario.Tenant.PlanCodigo,
             usuario.Tenant.Estado.ToString(), usuario.Tenant.CreditosDisponibles,
-            usuario.Nombres, usuario.Apellidos, usuario.Email, usuario.IsPlatformAdmin, roles, perms);
+            usuario.Nombres, usuario.Apellidos, usuario.Email, usuario.IsPlatformAdmin, roles, perms,
+            usuario.Tenant.SubscriptionEndsAtUtc, usuario.Tenant.MaxEmpresas,
+            usuario.Tenant.MaxTareasProgramadas, usuario.Tenant.MaxComprobantesPorLote);
 
         return (new AuthResponse(accessToken, rawRefreshToken, expiresAt, profile), null);
     }
@@ -320,7 +368,9 @@ public class AuthService : IAuthService
         var profile = new UserProfileDto(
             usuario.Id, usuario.TenantId, usuario.Tenant.Nombre, usuario.Tenant.PlanCodigo,
             usuario.Tenant.Estado.ToString(), usuario.Tenant.CreditosDisponibles,
-            usuario.Nombres, usuario.Apellidos, usuario.Email, usuario.IsPlatformAdmin, roles, perms);
+            usuario.Nombres, usuario.Apellidos, usuario.Email, usuario.IsPlatformAdmin, roles, perms,
+            usuario.Tenant.SubscriptionEndsAtUtc, usuario.Tenant.MaxEmpresas,
+            usuario.Tenant.MaxTareasProgramadas, usuario.Tenant.MaxComprobantesPorLote);
 
         return (new AuthResponse(accessToken, newRawToken, expiresAt, profile), null);
     }
@@ -368,6 +418,8 @@ public class AuthService : IAuthService
         return new UserProfileDto(
             usuario.Id, usuario.TenantId, usuario.Tenant.Nombre, usuario.Tenant.PlanCodigo,
             usuario.Tenant.Estado.ToString(), usuario.Tenant.CreditosDisponibles,
-            usuario.Nombres, usuario.Apellidos, usuario.Email, usuario.IsPlatformAdmin, roles, perms);
+            usuario.Nombres, usuario.Apellidos, usuario.Email, usuario.IsPlatformAdmin, roles, perms,
+            usuario.Tenant.SubscriptionEndsAtUtc, usuario.Tenant.MaxEmpresas,
+            usuario.Tenant.MaxTareasProgramadas, usuario.Tenant.MaxComprobantesPorLote);
     }
 }

@@ -11,6 +11,10 @@ export interface UserProfile {
   isPlatformAdmin: boolean;
   roles: string[];
   permisos: string[];
+  subscriptionEndsAtUtc?: string | null;
+  maxEmpresas?: number;
+  maxTareasProgramadas?: number;
+  maxComprobantesPorLote?: number;
 }
 
 export interface AuthResponse {
@@ -451,10 +455,82 @@ export interface TenantAdmin {
   nombre: string;
   slug: string;
   planCodigo: string;
-  estado: "Trial" | "Active" | "Suspended" | string;
+  estado: "Trial" | "Active" | "Suspended" | "Expired" | string;
   creditosDisponibles: number;
   featureFlagsJson: string;
   totalEmpresas: number;
   totalUsuarios: number;
   createdAt: string;
+  maxEmpresas: number;
+  maxUsuarios: number;
+  maxTareasProgramadas: number;
+  maxComprobantesPorLote: number;
+  subscriptionEndsAtUtc: string | null;
+  totalTareasProgramadas: number;
+}
+
+export interface PlanSuscripcion {
+  id: string;
+  codigo: string;
+  nombre: string;
+  descripcion: string;
+  precioMensualSoles: number;
+  duracionDias: number;
+  maxEmpresas: number;
+  maxUsuarios: number;
+  maxTareasProgramadas: number;
+  maxComprobantesPorLote: number;
+  creditosMensuales: number;
+  featureFlagsJson: string;
+  esPublico: boolean;
+  destacado: boolean;
+  orden: number;
+  activo: boolean;
+}
+
+export interface SuscripcionPago {
+  id: string;
+  tenantId: string;
+  tenantNombre: string | null;
+  planCodigo: string;
+  montoSoles: number;
+  metodoPago: string;
+  referenciaOperacion: string | null;
+  meses: number;
+  creditosOtorgados: number;
+  notas: string | null;
+  createdAt: string;
+}
+
+export interface PlataformaConfig {
+  registroPublicoHabilitado: boolean;
+  diasTrial: number;
+  whatsappVentas: string;
+  nombreContactoVentas: string;
+  instruccionesPago: string;
+}
+
+export interface MiPlanSummary {
+  tenantNombre: string;
+  planCodigo: string;
+  planNombre: string;
+  estado: string;
+  subscriptionEndsAtUtc: string | null;
+  diasRestantes: number;
+  estaVencido: boolean;
+  empresasUsadas: number;
+  maxEmpresas: number;
+  usuariosUsados: number;
+  maxUsuarios: number;
+  tareasUsadas: number;
+  maxTareasProgramadas: number;
+  maxComprobantesPorLote: number;
+  creditosDisponibles: number;
+  featureFlagsJson: string;
+  whatsappVentas: string;
+  nombreContactoVentas: string;
+  instruccionesPago: string;
+  planesDisponibles: PlanSuscripcion[];
+  ultimosMovimientos: CreditoMovimiento[];
+  historialPagos: SuscripcionPago[];
 }

@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   Building2,
   CalendarClock,
+  CreditCard,
   FileCheck2,
   FileSpreadsheet,
   FileText,
@@ -14,6 +16,7 @@ import {
   LayoutDashboard,
   LogOut,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { apiRequest, setAccessToken } from "@/lib/api-client";
 import type { Empresa, UserProfile } from "@/lib/types";
@@ -61,6 +64,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/buzon", label: "Buzón SOL", icon: Inbox, ready: true },
   { href: "/dashboard/spot", label: "SPOT SUNAT", icon: Landmark, ready: true },
   { href: "/dashboard/tareas", label: "Tareas programadas", icon: CalendarClock, ready: true },
+  { href: "/dashboard/mi-plan", label: "Mi Plan", icon: CreditCard, ready: true },
 ];
 
 export function AppShell({ children }: AppShellProps) {
@@ -269,12 +273,15 @@ export function AppShell({ children }: AppShellProps) {
 
             <div className="flex items-center gap-4">
               {profile && (
-                <div className="hidden items-center gap-2 rounded-full bg-gray-100 px-3.5 py-1.5 text-xs font-medium text-gray-700 sm:flex">
+                <Link
+                  href="/dashboard/mi-plan"
+                  className="hidden items-center gap-2 rounded-full bg-gray-100 px-3.5 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-200/80 sm:flex"
+                >
                   <span>Créditos</span>
                   <span className="font-semibold text-gray-900 tabular-nums">
                     {profile.creditosDisponibles.toLocaleString("es-PE")}
                   </span>
-                </div>
+                </Link>
               )}
 
               <div className="w-64">
@@ -292,6 +299,63 @@ export function AppShell({ children }: AppShellProps) {
               </div>
             </div>
           </header>
+
+          {profile && (() => {
+            const endsAt = profile.subscriptionEndsAtUtc ? new Date(profile.subscriptionEndsAtUtc) : null;
+            const nowMs = Date.now();
+            const isExpired =
+              profile.tenantEstado === "Expired" || (endsAt !== null && endsAt.getTime() <= nowMs);
+            const daysLeft = endsAt ? Math.max(0, Math.ceil((endsAt.getTime() - nowMs) / 86_400_000)) : null;
+
+            if (isExpired) {
+              return (
+                <div className="border-b border-red-200 bg-red-50/90 px-6 py-2.5">
+                  <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-xs text-red-900">
+                    <span className="flex items-center gap-2 font-medium">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
+                      Tu periodo de prueba o suscripción ha vencido. Puedes consultar tus archivos históricos o activar un plan para seguir operando con SUNAT.
+                    </span>
+                    <Link
+                      href="/dashboard/mi-plan"
+                      className="inline-flex min-h-[34px] items-center rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+                    >
+                      Activar plan
+                    </Link>
+                  </div>
+                </div>
+              );
+            }
+
+            if (profile.tenantEstado === "Trial" && pathname !== "/dashboard/mi-plan") {
+              return (
+                <div className="border-b border-blue-100 bg-blue-50/70 px-6 py-2">
+                  <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-xs text-blue-900">
+                    <span className="flex items-center gap-2">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                      <span>
+                        <strong>Prueba gratuita</strong>
+                        {daysLeft !== null && (
+                          <> · <span className="tabular-nums">{daysLeft}</span> {daysLeft === 1 ? "día restante" : "días restantes"}</>
+                        )}
+                        {" · "}
+                        <span className="tabular-nums">{empresas.length}/{profile.maxEmpresas ?? 3}</span> empresas
+                        {" · "}
+                        <span className="tabular-nums">{profile.creditosDisponibles.toLocaleString("es-PE")}</span> créditos
+                      </span>
+                    </span>
+                    <Link
+                      href="/dashboard/mi-plan"
+                      className="font-semibold text-blue-700 hover:text-blue-800 hover:underline"
+                    >
+                      Ver planes →
+                    </Link>
+                  </div>
+                </div>
+              );
+            }
+
+            return null;
+          })()}
 
           <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>
         </div>

@@ -154,6 +154,18 @@ public class DescargaCpeService : IDescargaCpeService
         if (items.Count == 0)
             return (null, "No se encontraron comprobantes en el origen seleccionado.");
 
+        var tenantInfo = await _db.Tenants
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(t => t.Id == _tenantContext.TenantId.Value)
+            .Select(t => new { t.PlanCodigo, t.MaxComprobantesPorLote })
+            .FirstOrDefaultAsync(ct);
+
+        if (tenantInfo is not null && tenantInfo.MaxComprobantesPorLote > 0 && items.Count > tenantInfo.MaxComprobantesPorLote)
+        {
+            return (null, $"Tu plan actual ({tenantInfo.PlanCodigo}) permite hasta {tenantInfo.MaxComprobantesPorLote} comprobantes por lote de descarga (seleccionaste {items.Count}). Divide el lote o mejora tu plan en Mi Plan.");
+        }
+
         // Verificar saldo mínimo (al menos 1 crédito si puede haber descargas nuevas desde SUNAT)
         var (hasEnough, saldoActual) = await _credits.CheckCreditsAsync(_tenantContext.TenantId.Value, 1, ct);
         if (!hasEnough)

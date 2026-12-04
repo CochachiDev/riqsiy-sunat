@@ -144,6 +144,25 @@ public class ValidacionCpeService : IValidacionCpeService
         if (items.Count == 0)
             return (null, "No hay comprobantes válidos en el origen seleccionado.");
 
+        if (_tenantContext.TenantId.HasValue)
+        {
+            var tenantInfo = await _db.Tenants
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(t => t.Id == _tenantContext.TenantId.Value)
+                .Select(t => new { t.PlanCodigo, t.MaxComprobantesPorLote })
+                .FirstOrDefaultAsync(ct);
+
+            var maxValidacionLote = tenantInfo is not null && tenantInfo.MaxComprobantesPorLote > 0
+                ? Math.Max(tenantInfo.MaxComprobantesPorLote, 50)
+                : MaxBatchSize;
+
+            if (tenantInfo is not null && items.Count > maxValidacionLote)
+            {
+                return (null, $"Tu plan actual ({tenantInfo.PlanCodigo}) permite hasta {maxValidacionLote} comprobantes por lote de validación (seleccionaste {items.Count}). Divide el lote o mejora tu plan en Mi Plan.");
+            }
+        }
+
         return await CreatePendingLoteAsync(empresa, request.NombreLote ?? defaultName, origen, origenId, items, ct);
     }
 

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RiqsiySunat.Application.Common.Interfaces;
 using RiqsiySunat.Contracts.Empresas;
 using RiqsiySunat.Domain.Entities;
+using RiqsiySunat.Domain.Enums;
 
 namespace RiqsiySunat.Application.Empresas;
 
@@ -57,12 +58,50 @@ public class EmpresaService : IEmpresaService
 
     public async Task<(EmpresaDto? Data, string? Error)> CreateAsync(CreateEmpresaRequest request, CancellationToken ct = default)
     {
+        if (!_tenantContext.TenantId.HasValue)
+            return (null, "Sesión no válida.");
+
         var ruc = request.Ruc.Trim();
+        var tenantId = _tenantContext.TenantId.Value;
+
+        var tenant = await _db.Tenants
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == tenantId, ct);
+
+        if (tenant is null)
+            return (null, "No se encontró tu espacio de trabajo.");
+
+        if (tenant.Estado == TenantStatus.Suspended)
+            return (null, "Tu estudio se encuentra suspendido. Contacta a soporte.");
+
+        if (tenant.Estado == TenantStatus.Expired ||
+            (tenant.SubscriptionEndsAtUtc.HasValue && tenant.SubscriptionEndsAtUtc.Value <= DateTime.UtcNow))
+            return (null, "Tu periodo de prueba o suscripción ha vencido. Activa un plan en Mi Plan para agregar nuevas empresas.");
+
+        var currentCount = await _db.Empresas.CountAsync(ct);
+        if (tenant.MaxEmpresas > 0 && currentCount >= tenant.MaxEmpresas)
+        {
+            return (null, $"Has alcanzado el límite de {tenant.MaxEmpresas} empresa(s) de tu plan {tenant.PlanCodigo}. Mejora tu plan en Mi Plan para registrar más RUCs.");
+        }
 
         var exists = await _db.Empresas.AnyAsync(e => e.Ruc == ruc, ct);
         if (exists)
         {
             return (null, $"Ya tienes registrada una empresa con el RUC {ruc}.");
+        }
+
+        // Candado anti-multicuenta en Trial: un mismo RUC solo puede usarse en 1 cuenta gratuita Trial
+        if (tenant.Estado == TenantStatus.Trial)
+        {
+            var usedInOtherTrial = await _db.TrialRucRegistros
+                .AsNoTracking()
+                .AnyAsync(r => r.Ruc == ruc && r.TenantId != tenantId, ct);
+
+            if (usedInOtherTrial)
+            {
+                return (null, $"El RUC {ruc} ya utilizó una prueba gratuita anteriormente. Activa un plan en Mi Plan para continuar trabajando con esta empresa.");
+            }
         }
 
         var sireConfigured = !string.IsNullOrWhiteSpace(request.SireClientId) && !string.IsNullOrWhiteSpace(request.SireClientSecret);
@@ -85,6 +124,21 @@ public class EmpresaService : IEmpresaService
         };
 
         _db.Empresas.Add(empresa);
+
+        if (tenant.Estado == TenantStatus.Trial)
+        {
+            var alreadyLogged = await _db.TrialRucRegistros.AsNoTracking().AnyAsync(r => r.Ruc == ruc, ct);
+            if (!alreadyLogged)
+            {
+                _db.TrialRucRegistros.Add(new TrialRucRegistro
+                {
+                    Ruc = ruc,
+                    TenantId = tenantId,
+                    RegistradoUtc = DateTime.UtcNow
+                });
+            }
+        }
+
         await _db.SaveChangesAsync(ct);
 
         await _audit.LogAsync("EMPRESA_CREATED", "Empresa", $"RUC {empresa.Ruc} registrado en bóveda cifrada", _tenantContext.TenantId, _tenantContext.UserId, ct);

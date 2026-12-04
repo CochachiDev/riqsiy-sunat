@@ -7,9 +7,14 @@ public class Tenant : BaseEntity
 {
     public string Nombre { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
-    public string PlanCodigo { get; set; } = "FREE";
+    public string PlanCodigo { get; set; } = "TRIAL";
     public TenantStatus Estado { get; set; } = TenantStatus.Trial;
-    public int CreditosDisponibles { get; set; } = 1000;
+    public int CreditosDisponibles { get; set; } = 100;
+    public int MaxEmpresas { get; set; } = 3;
+    public int MaxUsuarios { get; set; } = 1;
+    public int MaxTareasProgramadas { get; set; } = 0;
+    public int MaxComprobantesPorLote { get; set; } = 20;
+    public DateTime? SubscriptionEndsAtUtc { get; set; }
     public string FeatureFlagsJson { get; set; } = "{\"sire\":true,\"comprobantes\":true,\"buzonSol\":true,\"spot\":true}";
 
     public ICollection<Usuario> Usuarios { get; set; } = new List<Usuario>();

@@ -73,6 +73,10 @@ public class SecurityAndTenancyTests
 
         await using (var dbA = new AppDbContext(options, ctxA))
         {
+            dbA.Tenants.Add(new RiqsiySunat.Domain.Entities.Tenant { Id = tenantA, Nombre = "Estudio A", Slug = "estudio-a", MaxEmpresas = 10 });
+            dbA.Tenants.Add(new RiqsiySunat.Domain.Entities.Tenant { Id = tenantB, Nombre = "Estudio B", Slug = "estudio-b", MaxEmpresas = 10 });
+            await dbA.SaveChangesAsync();
+
             var svcA = new EmpresaService(dbA, ctxA, vault, new AuditService(dbA, NullLogger<AuditService>.Instance));
             var (created, err) = await svcA.CreateAsync(new CreateEmpresaRequest(
                 "20607652105", "EMPRESA TENANT A S.A.C.", "a@test.pe", "USERA", "PASSA", null, null, null, null));
