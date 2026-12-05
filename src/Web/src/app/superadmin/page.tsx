@@ -515,7 +515,7 @@ function SuperAdminContent() {
       </div>
 
       {/* Navegación por Pestañas */}
-      <div className="inline-flex flex-wrap rounded-2xl border border-gray-200/80 bg-white p-1.5">
+      <div className="flex w-full flex-wrap gap-1 rounded-2xl border border-gray-200/80 bg-white p-1.5 sm:inline-flex sm:w-auto">
         {(
           [
             { id: "estudios", label: "Estudios", icon: Building2 },
@@ -943,7 +943,7 @@ function SuperAdminContent() {
           <form
             onSubmit={(e) => void handleSaveRenew(e)}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg space-y-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl sm:p-6"
           >
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div>
@@ -1073,7 +1073,7 @@ function SuperAdminContent() {
           <form
             onSubmit={(e) => void handleSaveGovernance(e)}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg space-y-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl sm:p-6"
           >
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div>
@@ -1106,7 +1106,7 @@ function SuperAdminContent() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label htmlFor="govEmp" className="mb-1 block text-xs font-medium text-gray-700">
                   Máx. empresas

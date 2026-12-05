@@ -48,8 +48,8 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] px-4 py-12">
-      <div className="w-full max-w-lg rounded-2xl border border-gray-200/80 bg-white p-8 shadow-sm">
+    <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] px-4 py-8 sm:py-12">
+      <div className="w-full max-w-lg rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm sm:p-8">
         <div className="mb-7 flex items-center gap-3">
           <Image
             src="/riqsiy-logo.png"

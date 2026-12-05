@@ -95,7 +95,7 @@ function MiPlanContent() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-12 w-72" />
+        <Skeleton className="h-12 w-full max-w-xs" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Skeleton className="h-28 w-full" />
           <Skeleton className="h-28 w-full" />
@@ -446,7 +446,7 @@ function MiPlanContent() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md space-y-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl sm:p-6"
           >
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div>

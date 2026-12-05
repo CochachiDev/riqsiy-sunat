@@ -240,8 +240,8 @@ function BuzonContent() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-64">
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="w-full sm:w-64">
             <CustomSelect
               ariaLabel="Filtrar empresa en buzón"
               value={scope}
@@ -254,7 +254,7 @@ function BuzonContent() {
             type="button"
             disabled={syncing || empresas.length === 0}
             onClick={() => void handleSync()}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 sm:w-auto"
           >
             <RefreshCw className={syncing ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
             {syncing ? "Sincronizando..." : "Sincronizar Buzón SOL"}

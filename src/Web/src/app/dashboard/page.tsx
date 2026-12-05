@@ -127,28 +127,28 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="rounded-2xl border border-gray-200/80 bg-white">
-                <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+                <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6">
                   <h2 className="text-sm font-semibold text-gray-900">Últimos movimientos de créditos</h2>
                   <Link
                     href="/dashboard/empresas"
-                    className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                    className="shrink-0 text-xs font-medium text-blue-600 hover:text-blue-700"
                   >
                     Gestionar empresas
                   </Link>
                 </div>
                 <div className="divide-y divide-gray-100">
                   {summary.ultimosMovimientos.length === 0 ? (
-                    <div className="px-6 py-8 text-center text-sm text-gray-500">
+                    <div className="px-4 py-8 text-center text-sm text-gray-500 sm:px-6">
                       Sin movimientos registrados todavía.
                     </div>
                   ) : (
                     summary.ultimosMovimientos.map((m) => (
-                      <div key={m.id} className="flex items-center justify-between px-6 py-3.5 text-sm">
-                        <div>
-                          <div className="font-medium text-gray-900">{m.descripcion}</div>
+                      <div key={m.id} className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm sm:px-6">
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-gray-900">{m.descripcion}</div>
                           <div className="text-xs text-gray-500">{m.modulo}</div>
                         </div>
-                        <div className="text-right tabular-nums">
+                        <div className="shrink-0 text-right tabular-nums">
                           <div className={m.cantidad >= 0 ? "font-semibold text-emerald-600" : "font-semibold text-gray-900"}>
                             {m.cantidad >= 0 ? `+${m.cantidad}` : m.cantidad}
                           </div>
